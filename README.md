@@ -7,7 +7,7 @@
 # PC Dashboard
 
 **One calm window for everything on your Windows PC.**<br>
-Live stats, screen clips, a crosshair and ping for games, volume per app, notes, to-dos, a calendar, AirPlay from your iPad, desktop widgets and a top bar with tiling.
+Live stats, screen clips, a crosshair and ping for games, volume per app, notes, to-dos, a calendar, AirPlay from your iPad, desktop widgets and an old phone as a remote.
 
 [![Release](https://img.shields.io/github/v/release/h3nrx/pc-dashboard?style=flat-square&color=111&label=release)](https://github.com/h3nrx/pc-dashboard/releases/latest)
 [![License](https://img.shields.io/badge/license-GPL--3.0-111?style=flat-square)](LICENSE)
@@ -78,6 +78,11 @@ Task Manager, a clipping tool, a crosshair app, the volume mixer, sticky notes a
 - Turns with the iPad, fullscreen, always on top, up to 4K
 - A new device enters a 4-digit code once
 
+**📲 Deck**
+- An old phone or tablet as a remote: scan a QR code, enter your password, done
+- Save clips, live ping of your game, volume per app, a soundboard, to-dos, lock and sleep
+- Swipe between pages, runs in full screen from the home screen, only in your home network
+
 **🎙️ Jarvis (optional)**
 - Voice assistant: hold a key or mouse button and talk
 - Opens apps and websites, controls media, volume and windows
@@ -85,11 +90,6 @@ Task Manager, a clipping tool, a crosshair app, the volume mixer, sticky notes a
 **🖥️ Desktop widgets**
 - A clock and live PC values right on the wallpaper, below all windows
 - Drag them anywhere, three sizes, optional dark card
-
-**🧩 Top bar & tiling**
-- Installs [YASB](https://github.com/amnweb/yasb) (a bar at the top) and [GlazeWM](https://github.com/glzr-io/glazewm) (windows side by side) for you
-- Pick a bar theme from the [YASB community themes](https://github.com/amnweb/yasb-themes) with one click
-- Space between windows and a border around the active one. Your own settings are backed up first
 
 **✨ Everywhere**
 - Four looks (Chrome, Winter, Rain, Forest) or your own picture, a sidebar that shrinks to icons, hide any tab, all in one **Customize** tab
@@ -224,9 +224,10 @@ src-tauri/
   src/              Rust core
     clips.rs        clipping, recording, editor
     overlay.rs      crosshair and sticky notes
-    bar.rs          YASB + GlazeWM: install, community bar themes, tiling settings
     plan/           to-dos, calendar, reminders, iCloud (CalDAV)
     airplay/        AirPlay receiver
+    deck.rs         Deck: the remote page for a phone or tablet
+  deck/             the Deck page itself
     update.rs       in-app updates and the recorder download
   jarvis/           voice assistant (Python), unpacked at runtime
   playfair/         FairPlay decryption (GPL-3.0)
@@ -258,6 +259,7 @@ The app ends up in `src-tauri\target\release\pc-dashboard.exe`.
 - No account, no telemetry. The app only goes online for updates, the recorder download, ping, iCloud (if you connect it) and Jarvis (if you set it up).
 - Clean-up always moves files to the Recycle Bin, nothing is deleted for good.
 - Passwords and API keys stay on your PC.
+- The Deck only runs while you switch it on: a small page in your home network, behind your password. Nothing goes over the internet.
 
 <br>
 

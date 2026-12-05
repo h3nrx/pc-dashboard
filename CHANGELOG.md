@@ -2,6 +2,30 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.2 - Deck · 5 Dec 2026
+
+**Deck: an old phone or tablet as a remote**
+- New tab **Deck**. Switch it on, scan the QR code with an old phone or tablet in the same Wi-Fi and enter your password. The device stays logged in, and you can log it out any time.
+- Swipe between four pages: **Gaming** (save a clip, start a recording, live ping of the game you play), **Sound** (what's playing, volume for every app), **Soundboard** (your own sounds, they play on the PC) and **PC** (clock, next event, today's to-dos, live values, lock, sleep, restart).
+- On an iPhone or iPad: Share → Add to Home Screen, then it runs in full screen like an app.
+- Only in your home network, nothing goes over the internet.
+
+**Removed**
+- The top bar and tiling (YASB and GlazeWM) are gone from Customize. If you installed them, they stay on your PC; uninstall them in the Windows settings if you don't need them.
+
+<details><summary>Deutsch</summary>
+
+**Deck: ein altes Handy oder Tablet als Fernbedienung**
+- Neuer Tab **Deck**. Einschalten, den QR-Code mit einem alten Handy oder Tablet im selben WLAN scannen und dein Passwort eingeben. Das Gerät bleibt angemeldet, und du kannst es jederzeit abmelden.
+- Wische zwischen vier Seiten: **Gaming** (Clip speichern, Aufnahme starten, Live-Ping des Spiels, das du spielst), **Sound** (was gerade läuft, Lautstärke für jede App), **Soundboard** (deine eigenen Sounds, sie spielen auf dem PC) und **PC** (Uhr, nächster Termin, heutige To-dos, Live-Werte, Sperren, Energie sparen, Neustart).
+- Auf iPhone oder iPad: Teilen → Zum Home-Bildschirm, dann läuft es im Vollbild wie eine App.
+- Nur in deinem Heimnetz, nichts geht übers Internet.
+
+**Entfernt**
+- Die Leiste und das Tiling (YASB und GlazeWM) sind aus Anpassen raus. Wenn du sie installiert hast, bleiben sie auf deinem PC; deinstalliere sie in den Windows-Einstellungen, falls du sie nicht brauchst.
+
+</details>
+
 ## 1.0.1 - New icon · 5 Dec 2026
 
 A new app icon in the h3 look: a silver monitor with live bars on black. You see it in the taskbar, the tray and on the `.exe`.

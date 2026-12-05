@@ -7,7 +7,7 @@
 # PC Dashboard
 
 **Ein ruhiges Fenster für alles auf deinem Windows-PC.**<br>
-Live-Werte, Bildschirm-Clips, Fadenkreuz und Ping für Spiele, Lautstärke pro App, Notizen, To-dos, ein Kalender, AirPlay vom iPad, Desktop-Widgets und eine Top-Bar mit Tiling.
+Live-Werte, Bildschirm-Clips, Fadenkreuz und Ping für Spiele, Lautstärke pro App, Notizen, To-dos, ein Kalender, AirPlay vom iPad, Desktop-Widgets und ein altes Handy als Fernbedienung.
 
 [![Release](https://img.shields.io/github/v/release/h3nrx/pc-dashboard?style=flat-square&color=111&label=release)](https://github.com/h3nrx/pc-dashboard/releases/latest)
 [![Lizenz](https://img.shields.io/badge/Lizenz-GPL--3.0-111?style=flat-square)](LICENSE)
@@ -78,6 +78,11 @@ Task-Manager, ein Clip-Programm, eine Fadenkreuz-App, der Lautstärkemixer, Haft
 - Dreht sich mit dem iPad, Vollbild, immer im Vordergrund, bis 4K
 - Ein neues Gerät gibt einmal einen 4-stelligen Code ein
 
+**📲 Deck**
+- Ein altes Handy oder Tablet als Fernbedienung: QR-Code scannen, Passwort eingeben, fertig
+- Clips speichern, Live-Ping deines Spiels, Lautstärke pro App, ein Soundboard, To-dos, Sperren und Energie sparen
+- Zwischen Seiten wischen, läuft vom Home-Bildschirm im Vollbild, nur in deinem Heimnetz
+
 **🎙️ Jarvis (optional)**
 - Sprachassistent: Taste oder Maustaste halten und sprechen
 - Öffnet Apps und Websites, steuert Medien, Lautstärke und Fenster
@@ -85,11 +90,6 @@ Task-Manager, ein Clip-Programm, eine Fadenkreuz-App, der Lautstärkemixer, Haft
 **🖥️ Desktop-Widgets**
 - Eine Uhr und PC-Werte live direkt auf dem Hintergrund, unter allen Fenstern
 - Frei verschiebbar, drei Größen, dunkle Karte optional
-
-**🧩 Leiste & Tiling**
-- Installiert [YASB](https://github.com/amnweb/yasb) (eine Leiste oben) und [GlazeWM](https://github.com/glzr-io/glazewm) (Fenster nebeneinander) für dich
-- Leisten-Themes aus den [YASB-Community-Themes](https://github.com/amnweb/yasb-themes) mit einem Klick
-- Abstand zwischen Fenstern und ein Rahmen ums aktive Fenster. Deine eigenen Einstellungen werden vorher gesichert
 
 **✨ Überall**
 - Vier Looks (Chrome, Winter, Regen, Wald) oder dein eigenes Bild, eine Seitenleiste, die sich auf Symbole verkleinert, jeder Tab ausblendbar, alles im Tab **Anpassen**
@@ -224,9 +224,10 @@ src-tauri/
   src/              Rust-Kern
     clips.rs        Clips, Aufnahmen, Editor
     overlay.rs      Fadenkreuz und Haftnotizen
-    bar.rs          YASB + GlazeWM: Installation, Community-Themes, Tiling
     plan/           To-dos, Kalender, Erinnerungen, iCloud (CalDAV)
     airplay/        AirPlay-Empfänger
+    deck.rs         Deck: die Fernbedienungs-Seite fürs Handy oder Tablet
+  deck/             die Deck-Seite selbst
     update.rs       Updates in der App und der Rekorder-Download
   jarvis/           Sprachassistent (Python), wird zur Laufzeit entpackt
   playfair/         FairPlay-Entschlüsselung (GPL-3.0)
@@ -258,6 +259,7 @@ Die App liegt danach unter `src-tauri\target\release\pc-dashboard.exe`.
 - Kein Konto, keine Telemetrie. Online geht die App nur für Updates, den Rekorder-Download, Ping, iCloud (wenn du es verbindest) und Jarvis (wenn du es einrichtest).
 - Aufräumen verschiebt Dateien immer in den Papierkorb, nichts wird endgültig gelöscht.
 - Passwörter und API-Schlüssel bleiben auf deinem PC.
+- Das Deck läuft nur, solange du es einschaltest: eine kleine Seite in deinem Heimnetz, hinter deinem Passwort. Nichts geht übers Internet.
 
 <br>
 

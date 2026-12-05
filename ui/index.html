@@ -61,6 +61,7 @@
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
     <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4.5 18.5v-3M9.5 18.5v-6.5M14.5 18.5v-10M19.5 18.5v-13"/></symbol>
     <symbol id="i-airplay" viewBox="0 0 24 24"><path d="M7 17.5H5A1.5 1.5 0 0 1 3.5 16V5.5A1.5 1.5 0 0 1 5 4h14a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-2"/><path d="M12 14l5 6H7z"/></symbol>
+    <symbol id="i-deck" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><rect x="8.6" y="6" width="2.8" height="2.8" rx=".7"/><rect x="12.6" y="6" width="2.8" height="2.8" rx=".7"/><rect x="8.6" y="10.2" width="2.8" height="2.8" rx=".7"/><rect x="12.6" y="10.2" width="2.8" height="2.8" rx=".7"/><path d="M10.5 18h3"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9l-5.5 5.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5z"/><path d="M20.5 15H16.5a1.5 1.5 0 0 0-1.5 1.5v4M7.5 9h9M7.5 12.5h5"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
     <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/></symbol>
@@ -110,6 +111,7 @@
       <button class="nav" data-page="todos" title="To-dos"><svg><use href="#i-todo"/></svg><span>To-dos</span><i class="nav-count" id="nav-td"></i></button>
       <button class="nav" data-page="calendar" title="Calendar"><svg><use href="#i-cal"/></svg><span>Calendar</span></button>
       <button class="nav" data-page="airplay" title="AirPlay"><svg><use href="#i-airplay"/></svg><span>AirPlay</span><i class="nav-rec" id="nav-ap"></i></button>
+      <button class="nav" data-page="deck" title="Deck"><svg><use href="#i-deck"/></svg><span>Deck</span><i class="nav-rec" id="nav-deck"></i></button>
       <button class="nav nav-last nav-fixed" data-page="custom" title="Customize"><svg><use href="#i-brush"/></svg><span>Customize</span></button>
       <button class="nav nav-fixed" data-page="settings" title="Settings"><svg><use href="#i-gear"/></svg><span>Settings</span><i class="nav-rec" id="nav-upd"></i></button>
     </nav>
@@ -446,6 +448,42 @@
         </div>
       </section>
 
+      <section class="page" id="deck">
+        <div class="card clipbar">
+          <div class="cb-state"><b id="d-title">Deck is off</b><span id="d-sub"></span></div>
+          <button class="sw" id="d-on" aria-label="on/off"></button>
+        </div>
+        <div class="card deck-stage" id="d-stage" hidden>
+          <div class="deck-qr" id="d-qr"></div>
+          <div class="deck-how">
+            <b class="raw" id="d-url"></b>
+            <ol>
+              <li>Put your phone or tablet in the same Wi-Fi as this PC</li>
+              <li>Scan the code with its camera, or type the address into the browser</li>
+              <li>Enter your password. On an iPhone or iPad: Share → Add to Home Screen, then it runs in full screen</li>
+            </ol>
+          </div>
+        </div>
+        <div class="card">
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Password</div><div class="sub" id="d-pw-sub">Phones and tablets need it once. A new password logs all of them out</div></div>
+              <form class="deck-pw" id="d-pw-form"><input class="txt" id="d-pw" type="password" maxlength="64" autocomplete="new-password" spellcheck="false"><button class="btn" type="submit">Save</button></form></div>
+            <div class="row set"><div class="main"><div class="name">Devices</div><div class="sub" id="d-devs-sub">None yet</div></div><button class="btn" id="d-out-all">Log out all</button></div>
+            <div id="d-devs"></div>
+            <div class="row set"><div class="main"><div class="name">Same Wi-Fi</div><div class="sub">The Deck only works at home, nothing goes over the internet</div></div></div>
+            <div class="row set"><div class="main"><div class="name">Windows Firewall</div><div class="sub">Allow the app in private networks when Windows asks the first time, otherwise the phone can't reach it</div></div></div>
+            <div class="row set"><div class="main"><div class="name">Keep the screen on</div><div class="sub">On the old phone or tablet, set Auto-Lock to Never, so the Deck stays visible</div></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Soundboard</h3><p>Tap a sound on the Deck and it plays on this PC, so you hear it in your headset and it ends up in your clips.</p></div>
+            <div class="u-btns"><button class="btn" id="d-add"><span>Add sounds</span></button></div>
+          </div>
+          <div class="list" id="d-sounds"></div>
+        </div>
+      </section>
+
       <!-- SETTINGS -->
       <section class="page" id="custom">
         <div class="card">
@@ -470,24 +508,6 @@
             <div class="row set"><div class="main"><div class="name">Size</div><div class="sub">How big the widgets are</div></div><div class="seg" id="w-size"><button data-v="0">Small</button><button data-v="1">Normal</button><button data-v="2">Large</button></div></div>
           </div>
         </div>
-        <div class="card" id="bar-card">
-          <div class="card-head">
-            <div><h3>Top bar &amp; tiling</h3><p>YASB puts a bar at the top of your screen. GlazeWM puts your windows side by side by itself.</p></div>
-            <div class="u-btns"><button class="btn" id="bar-refresh"><span>Refresh</span></button></div>
-          </div>
-          <div class="list">
-            <div class="row set"><div class="main"><div class="name">YASB <span class="chip" id="yasb-chip"><i></i><span>…</span></span></div><div class="sub">The bar at the top</div></div><div class="u-btns"><button class="btn" id="yasb-install" hidden><span>Install</span></button><button class="btn" id="yasb-run" hidden><span>Start</span></button><button class="btn" id="yasb-remove" hidden><span>Uninstall</span></button></div></div>
-            <div class="row set"><div class="main"><div class="name">GlazeWM <span class="chip" id="glaze-chip"><i></i><span>…</span></span></div><div class="sub">Windows side by side. Alt + arrow keys move between them.</div></div><div class="u-btns"><button class="btn" id="glaze-install" hidden><span>Install</span></button><button class="btn" id="glaze-run" hidden><span>Start</span></button><button class="btn" id="glaze-remove" hidden><span>Uninstall</span></button></div></div>
-          </div>
-          <div class="bar-sub"><span>Bar themes</span><em>Made by the YASB community. Click one to use it.</em></div>
-          <div class="yt-grid" id="yt-grid"><div class="yt-empty">Loading …</div></div>
-          <div class="bar-sub"><span>Tiling</span></div>
-          <div class="list">
-            <div class="row set"><div class="main"><div class="name">Space between windows</div><div class="sub">Also to the edges of the screen and to the bar</div></div><div class="seg" id="gz-space"><button data-v="0">None</button><button data-v="6">Small</button><button data-v="12">Normal</button><button data-v="20">Large</button></div></div>
-            <div class="row set"><div class="main"><div class="name">Border around the active window</div><div class="sub">So you see which window has focus</div></div><button class="sw" id="gz-border" aria-label="on/off"></button></div>
-          </div>
-        </div>
-        <div class="card">
           <div class="card-head"><div><h3>Visible tabs</h3><p>You can also right-click a tab to hide it. Customize and Settings always stay.</p></div></div>
           <div class="list">
             <div class="row set"><div class="main"><div class="name">Gaming</div><div class="sub">Crosshair and ping</div></div><button class="sw" data-show="gaming" aria-label="show/hide"></button></div>
@@ -498,6 +518,7 @@
             <div class="row set"><div class="main"><div class="name">Themes</div><div class="sub">Desktop themes found on this PC</div></div><button class="sw" data-show="themes" aria-label="show/hide"></button></div>
             <div class="row set"><div class="main"><div class="name">Notes</div><div class="sub">Sticky notes on top of everything</div></div><button class="sw" data-show="notes" aria-label="show/hide"></button></div>
             <div class="row set"><div class="main"><div class="name">AirPlay</div><div class="sub">Mirror your iPad to this PC</div></div><button class="sw" data-show="airplay" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Deck</div><div class="sub">An old phone or tablet as a remote for this PC</div></div><button class="sw" data-show="deck" aria-label="show/hide"></button></div>
             <div class="row set"><div class="main"><div class="name">To-dos</div><div class="sub">Your list, with reminders</div></div><button class="sw" data-show="todos" aria-label="show/hide"></button></div>
             <div class="row set"><div class="main"><div class="name">Calendar</div><div class="sub">Events, also with the Apple Calendar</div></div><button class="sw" data-show="calendar" aria-label="show/hide"></button></div>
             <div class="row set"><div class="main"><div class="name">Jarvis</div><div class="sub">Voice assistant on the overview</div></div><button class="sw" data-show="jarvis" aria-label="show/hide"></button></div>

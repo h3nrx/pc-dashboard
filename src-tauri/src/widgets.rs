@@ -49,7 +49,7 @@ fn widget<'a>(c: &'a mut Cfg, id: &str) -> &'a mut Widget { if id == "clock" { &
 fn label(id: &str) -> String { format!("widget-{id}") }
 fn hwnd(w: &WebviewWindow) -> Option<HWND> { w.hwnd().ok().map(|h| HWND(h.0 as _)) }
 
-/// never takes the keyboard, never in Alt+Tab, and tiling tools (GlazeWM) leave it alone.
+/// never takes the keyboard, never in Alt+Tab.
 /// Has to be set again after click-through changes: the window library resets these flags then.
 fn tool_style(w: &WebviewWindow) {
     let Some(h) = hwnd(w) else { return };

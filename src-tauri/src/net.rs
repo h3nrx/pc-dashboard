@@ -31,6 +31,14 @@ fn tcp(addr: IpAddr) -> Option<u32> {
     Some((t.elapsed().as_millis() as u32).max(1))
 }
 
+/// one address, for the Deck: ICMP first, else how long a connection to that port takes
+pub fn ping_addr(a: SocketAddr) -> Option<u32> {
+    if let IpAddr::V4(v4) = a.ip() { if let Some(ms) = icmp(v4) { return Some(ms); } }
+    let t = Instant::now();
+    TcpStream::connect_timeout(&a, Duration::from_millis(1000)).ok()?;
+    Some((t.elapsed().as_millis() as u32).max(1))
+}
+
 fn ping(host: String) -> Ping {
     if !valid(&host) { return Ping { host, ms: None, ip: String::new() }; }
     let addr = (host.as_str(), 0).to_socket_addrs().ok().and_then(|mut a| a.find(|x| x.is_ipv4())).map(|a| a.ip());

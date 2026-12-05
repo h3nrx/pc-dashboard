@@ -16,7 +16,7 @@ mod airplay;
 mod plan;
 mod widgets;
 mod talk;
-mod bar;
+mod deck;
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -953,7 +953,7 @@ pub(crate) fn show_main(app: &AppHandle) {
 pub(crate) fn quit_app(app: &AppHandle) {
     let app = app.clone();
     if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); }
-    std::thread::spawn(move || { airplay::stop(); clips::stop(); app.exit(0); });
+    std::thread::spawn(move || { airplay::stop(); deck::stop(); clips::stop(); app.exit(0); });
 }
 
 fn main() {
@@ -980,7 +980,7 @@ fn main() {
             downloads::downloads_recycle, downloads::downloads_auto, downloads::downloads_open,
             airplay::airplay_state, airplay::airplay_set,
             widgets::widgets_get, widgets::widgets_set, widgets::widgets_edit, widgets::widget_fit, widgets::look_pic, widgets::look_pic_pick, talk::jarvis_trigger,
-            bar::bar_status, bar::bar_install, bar::bar_uninstall, bar::bar_run, bar::bar_themes, bar::bar_use, bar::glaze_apply
+            deck::deck_state, deck::deck_set, deck::deck_sound_add, deck::deck_sound_edit, deck::deck_sound_play
         ])
         .setup(|app| {
             let h = app.handle().clone();
@@ -989,6 +989,7 @@ fn main() {
             overlay::start(&h);
             downloads::start();
             airplay::start(&h);
+            deck::start(&h);
             plan::start(&h);
             widgets::start(&h);
             migrate_autostart();

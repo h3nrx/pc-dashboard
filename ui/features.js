@@ -51,9 +51,10 @@ go = function (page) {
   if (page === "sound") { nowTick(); volTick(true); }
   if (page === "notes") notesLoad();
   if (page === "airplay") apLoad();
+  if (page === "deck") dkLoad();
   if (page === "storage") dlLoad();
   if (page === "settings") { crossLoad(); notesLoad(); jarvisKey(); }
-  if (page === "custom") { widgetsLoad(); barLoad(); }
+  if (page === "custom") { widgetsLoad(); }
 };
 document.querySelectorAll(".nav").forEach((b) => (b.onclick = () => go(b.dataset.page)));
 const visible = (p) => !hidden && !document.hidden && current === p;
@@ -416,118 +417,74 @@ $("#w-move").onclick = async () => {
 T.event.listen("widgets", ({ payload }) => widgetsShow(payload));
 widgetsLoad();
 
-/* ---------- top bar (YASB 2) + tiling (GlazeWM) ---------- */
-let bs = null, gz = null, yt = null, ytBusy = "";
-const GZ_STEPS = [0, 6, 12, 20];
-
-function ytShow() {
-  const g = $("#yt-grid");
-  if (!yt) return;
-  if (!yt.length) { g.innerHTML = `<div class="yt-empty">No themes found</div>`; return; }
-  const inUse = bs?.yasb_cfg === "ours" ? bs.saved.theme : "";
-  g.innerHTML = yt.map((t) => `<button class="yt${t.id === inUse ? " on" : ""}${t.id === ytBusy ? " busy" : ""}" data-id="${esc(t.id)}" title="${esc(t.about)}">
-    <div class="im"><div><img src="${esc(t.image)}" alt="" loading="lazy"></div><div><img src="${esc(t.image)}" alt="" loading="lazy"></div></div>
-    <div class="t"><b class="raw">${esc(t.name)}</b><small class="raw">${esc(t.author)}</small>${t.id === inUse ? "<i>In use</i>" : t.glaze ? "<i>GlazeWM</i>" : ""}</div></button>`).join("");
+/* ---------- Deck: an old phone or tablet as a remote ---------- */
+PAGES.deck = ["Deck", () => "An old phone or tablet as a remote for this PC"];
+let dk = null;
+function ago(s) {
+  const d = Date.now() / 1000 - s;
+  if (d < 90) return tr("Active now");
+  if (d < 3600) return tr(`${Math.round(d / 60)} min ago`);
+  if (d < 86400) return tr(`${Math.round(d / 3600)} h ago`);
+  return new Date(s * 1000).toLocaleDateString(LOC, { day: "numeric", month: "short" });
 }
-async function ytLoad() {
-  if (yt) return ytShow();
-  try { yt = await invoke("bar_themes"); ytShow(); }
-  catch (e) { $("#yt-grid").innerHTML = `<div class="yt-empty">${esc(tr(String(e)))}</div>`; }
-}
-
-function gzShow() {
-  const near = GZ_STEPS.reduce((a, b) => (Math.abs(b - gz.inner) < Math.abs(a - gz.inner) ? b : a));
-  $("#gz-space").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.v === near));
-  $("#gz-border").classList.toggle("on", gz.border);
-  const off = !bs.glaze_cfg;
-  $("#gz-space").querySelectorAll("button").forEach((b) => (b.disabled = off));
-  $("#gz-border").disabled = off;
-}
-
-function barShow() {
-  for (const app of ["yasb", "glaze"]) {
-    const s = bs[app];
-    const chip = $(`#${app}-chip`);
-    chip.className = "chip" + (s.running ? " on" : s.installed ? "" : " warn");
-    chip.querySelector("span").textContent = s.running ? "Running" : s.installed ? "Off" : "Not installed";
-    $(`#${app}-install`).hidden = s.installed;
-    $(`#${app}-run`).hidden = !s.installed;
-    $(`#${app}-remove`).hidden = !s.installed;
-    $(`#${app}-run span`).textContent = s.running ? "Stop" : "Start";
+function dkShow(s) {
+  dk = s;
+  $("#d-on").classList.toggle("on", s.on);
+  const live = s.on && s.running;
+  $("#d-title").textContent = !s.on ? tr("Deck is off") : live ? tr("Deck is on") : tr("Starting …");
+  $("#d-sub").textContent = s.error ? tr(s.error) : !s.password ? tr("Set a password first, then switch it on.") : !s.on ? tr("Switch it on to use an old phone or tablet as a remote.")
+    : s.url ? tr("Open it on your phone or tablet") : tr("No network found");
+  $("#d-sub").classList.toggle("bad", !!s.error);
+  $("#d-on").disabled = !s.password && !s.on;
+  $("#d-stage").hidden = !live || !s.url;
+  $("#d-url").textContent = s.url.replace(/\/$/, "");
+  if ($("#d-qr").dataset.u !== s.url) { $("#d-qr").dataset.u = s.url; $("#d-qr").innerHTML = s.qr; }
+  $("#d-pw").placeholder = tr(s.password ? "New password" : "Choose a password");
+  $("#d-devs-sub").textContent = s.devices.length ? tr(s.devices.length === 1 ? "1 device is logged in" : `${s.devices.length} devices are logged in`) : tr("None yet");
+  $("#d-out-all").disabled = !s.devices.length;
+  $("#d-devs").innerHTML = s.devices.slice().reverse().map((d) => `<div class="row set deck-dev"><div class="main"><div class="name raw">${esc(d.name)}</div><div class="sub">${esc(ago(d.seen))}</div></div>
+    <button class="btn" data-id="${esc(d.id)}">${esc(tr("Log out"))}</button></div>`).join("");
+  $("#d-devs").querySelectorAll("button").forEach((b) => (b.onclick = () => dkSet({ forget: b.dataset.id })));
+  const snd = $("#d-sounds");
+  const keys = s.sounds.map((x) => x.id + x.name).join("|");
+  if (snd.dataset.k !== keys) {
+    snd.dataset.k = keys;
+    snd.innerHTML = s.sounds.length ? s.sounds.map((x) => `<div class="row set deck-snd" data-id="${esc(x.id)}">
+      <button class="icon-btn play" title="${esc(tr("Play on this PC"))}"><svg><use href="#i-play"/></svg></button>
+      <input class="txt raw" value="${esc(x.name)}" maxlength="24" spellcheck="false">
+      <button class="icon-btn rm" title="${esc(tr("Remove"))}">${icon("i-close")}</button></div>`).join("")
+      : `<div class="empty">${esc(tr("No sounds yet. Add MP3 or WAV files, up to 24."))}</div>`;
+    snd.querySelectorAll(".deck-snd").forEach((row) => {
+      const id = row.dataset.id;
+      row.querySelector(".play").onclick = () => invoke("deck_sound_play", { id }).catch((e) => toast(tr(String(e)), true));
+      row.querySelector(".rm").onclick = () => dkSound({ id, remove: true });
+      const inp = row.querySelector("input");
+      inp.onchange = () => dkSound({ id, name: inp.value });
+      inp.onkeydown = (e) => { if (e.key === "Enter") inp.blur(); };
+    });
   }
-  gz = bs.glaze_now ? { ...bs.glaze_now } : { inner: 12, outer: 12, border: true, color: "#8ab4ff" };
-  gzShow();
-  ytShow();
+  $("#d-add").disabled = s.sounds.length >= 24;
+  $("#nav-deck").className = "nav-rec" + (live && s.devices.some((d) => Date.now() / 1000 - d.seen < 90) ? " on" : "");
 }
-
-async function barLoad() {
-  try { bs = await invoke("bar_status"); } catch (e) { return console.error(e); }
-  barShow();
-  ytLoad();
-}
-
-$("#yt-grid").onclick = async (e) => {
-  const el = e.target.closest(".yt");
-  if (!el || ytBusy) return;
-  const use = async (ok) => {
-    ytBusy = el.dataset.id; ytShow();
-    try {
-      const r = await invoke("bar_use", { id: ytBusy, ok });
-      toast(r.backup ? "Done. Your old YASB settings are in a backup folder" : bs.yasb.installed ? "The bar has the new theme" : "Saved. Install YASB to see it");
-    } catch (err) {
-      if (String(err) !== "ASK") toast(String(err), true);
-      else { ytBusy = ""; if (await confirmBox("Replace your YASB settings?", "You already have your own YASB settings. They are copied to a backup folder first, then the theme takes their place.", [["Backup", "%USERPROFILE%\.config\yasb\backup-…"]])) return use(true); }
-    }
-    ytBusy = "";
-    barLoad();
-  };
-  use(false);
+async function dkLoad() { try { dkShow(await invoke("deck_state")); } catch (e) { console.error(e); } }
+async function dkSet(patch) { try { dkShow(await invoke("deck_set", patch)); } catch (e) { toast(tr(String(e)), true); dkLoad(); } }
+async function dkSound(patch) { try { dkShow(await invoke("deck_sound_edit", patch)); } catch (e) { toast(tr(String(e)), true); } }
+$("#d-on").onclick = () => {
+  if (!dk) return;
+  if (!dk.password) { toast(tr("Set a password first"), true); return $("#d-pw").focus(); }
+  dkSet({ on: !dk.on });
 };
-
-async function glazeSet(patch, ok = false) {
-  if (!gz) return;
-  const want = { ...gz, ...patch };
-  try {
-    const backup = await invoke("glaze_apply", { glaze: want, ok });
-    gz = want; gzShow();
-    if (backup) toast("Saved. A copy of your old GlazeWM settings is next to it");
-  } catch (e) {
-    if (String(e) !== "ASK") return toast(String(e), true);
-    const yes = await confirmBox("Change your GlazeWM settings?", "Only the gaps and the window border change, everything else stays. A copy of the file is kept next to it first.", [["File", "%USERPROFILE%\.glzr\glazewm\config.yaml"]]);
-    if (yes) return glazeSet(patch, true);
-  }
-}
-$("#gz-space").querySelectorAll("button").forEach((b) => (b.onclick = () => glazeSet({ inner: +b.dataset.v, outer: +b.dataset.v })));
-$("#gz-border").onclick = () => gz && glazeSet({ border: !gz.border });
-
-async function barInstall(app) {
-  const btn = $(`#${app}-install`);
-  btn.disabled = true;
-  btn.querySelector("span").textContent = "Installing …";
-  toast("Installing. Windows may ask for permission");
-  try { await invoke("bar_install", { app }); toast(app === "yasb" ? "YASB is installed" : "GlazeWM is installed"); } catch (e) { toast(String(e), true); }
-  btn.disabled = false;
-  btn.querySelector("span").textContent = "Install";
-  barLoad();
-}
-async function barRun(app) {
-  if (!bs) return;
-  const on = !bs[app].running;
-  try { await invoke("bar_run", { app, on }); } catch (e) { toast(String(e), true); }
-  setTimeout(barLoad, on ? 1800 : 700);
-}
-async function barRemove(app) {
-  const name = app === "yasb" ? "YASB" : "GlazeWM";
-  if (!(await confirmBox(`Uninstall ${name}?`, "It is stopped and removed from Windows.", [["App", name]]))) return;
-  const folder = app === "yasb" ? "%USERPROFILE%\.config\yasb" : "%USERPROFILE%\.glzr\glazewm";
-  const folders = await confirmBox("Delete the settings folder too?", "It goes to the Recycle Bin, with your themes and backups. Cancel keeps it, so a new install picks it up again.", [["Folder", folder]]);
-  const btn = $(`#${app}-remove`);
-  btn.disabled = true;
-  btn.querySelector("span").textContent = "Removing …";
-  try { await invoke("bar_uninstall", { app, folders }); toast(`${name} is uninstalled`); } catch (e) { toast(String(e), true); }
-  btn.disabled = false;
-  btn.querySelector("span").textContent = "Uninstall";
-  barLoad();
-}
-for (const app of ["yasb", "glaze"]) { $(`#${app}-install`).onclick = () => barInstall(app); $(`#${app}-run`).onclick = () => barRun(app); $(`#${app}-remove`).onclick = () => barRemove(app); }
-$("#bar-refresh").onclick = () => barLoad();
+$("#d-pw-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const pw = $("#d-pw").value;
+  if (pw.trim().length < 4) return toast(tr("The password needs at least 4 characters"), true);
+  if (dk?.devices.length && !(await confirmBox("Change the password?", "All phones and tablets are logged out and need the new password.", []))) return;
+  await dkSet({ password: pw });
+  $("#d-pw").value = "";
+  toast(tr("Password saved"));
+};
+$("#d-out-all").onclick = async () => { if (await confirmBox("Log out all devices?", "They need the password again.", [])) dkSet({ forget: "all" }); };
+$("#d-add").onclick = async () => { try { dkShow(await invoke("deck_sound_add")); } catch (e) { toast(tr(String(e)), true); } };
+T.event.listen("deck", () => dkLoad());
+setInterval(() => { if (visible("deck")) dkLoad(); }, 15000);
+dkLoad();

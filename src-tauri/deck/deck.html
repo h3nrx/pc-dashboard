@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Deck">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon.png">
+<title>PC Deck</title>
+<style>
+:root {
+  --bg: #0b0c0f; --card: rgba(255,255,255,.055); --card2: rgba(255,255,255,.09); --line: rgba(255,255,255,.09);
+  --text: #f3f5f8; --dim: #9aa2ad; --mute: #6b727c; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --rec: #ff453a;
+  --chrome: linear-gradient(180deg, #fbfcfd 0%, #dfe3e8 45%, #b8bfc9 100%);
+  --r: 22px;
+  --st: env(safe-area-inset-top); --sb: env(safe-area-inset-bottom); --sl: env(safe-area-inset-left); --sr: env(safe-area-inset-right);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden; overscroll-behavior: none;
+  font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+body { position: fixed; inset: 0; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+[hidden] { display: none !important; }
+svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* login */
+#login { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; }
+.lg { width: min(360px, 100%); text-align: center; }
+.lg img { width: 76px; height: 76px; border-radius: 20px; }
+.lg h1 { font-size: 26px; margin: 16px 0 6px; letter-spacing: -.02em; }
+.lg p { color: var(--dim); margin: 0 0 22px; }
+.lg input { width: 100%; height: 54px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); color: var(--text);
+  font: inherit; font-size: 17px; padding: 0 18px; outline: none; text-align: center; }
+.lg input:focus { border-color: rgba(255,255,255,.3); }
+.lg .go { width: 100%; height: 54px; margin-top: 12px; border-radius: 16px; background: var(--chrome); color: #15171b; font-weight: 650; font-size: 17px; }
+.lg .go:active { transform: scale(.98); }
+.lg .err { color: var(--bad); min-height: 22px; margin-top: 12px; font-size: 14px; }
+
+/* frame */
+#app { position: absolute; inset: 0; display: flex; flex-direction: column; }
+header { display: flex; align-items: center; gap: 12px; padding: calc(var(--st) + 14px) calc(var(--sr) + 22px) 10px calc(var(--sl) + 22px); }
+header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 700; flex: 1; }
+.conn { font-size: 12px; color: var(--bad); background: rgba(248,113,113,.12); padding: 5px 10px; border-radius: 99px; }
+.dots { display: flex; gap: 2px; }
+.dots button { width: 22px; height: 28px; display: grid; place-items: center; }
+.dots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,.22); transition: width .25s, background .25s; }
+.dots button.on i { width: 20px; background: #e9ecf0; }
+#pages { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+#pages::-webkit-scrollbar { display: none; }
+.page { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; overscroll-behavior-y: contain;
+  padding: 6px calc(var(--sr) + 18px) calc(var(--sb) + 28px) calc(var(--sl) + 18px); display: flex; flex-direction: column; gap: 14px; }
+.wrap { width: 100%; max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 700px) { .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } }
+.two { display: flex; flex-direction: column; gap: 14px; }
+@media (min-width: 700px) { .two { display: grid; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; }
+.label { font-size: 12px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); margin: 0 0 12px; }
+.empty { color: var(--dim); text-align: center; padding: 18px 8px; }
+.hint { display: flex; gap: 12px; align-items: flex-start; background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 18px; padding: 14px 14px 14px 16px; color: var(--dim); font-size: 14px; }
+.hint > div { flex: 1; }
+.hint b { color: var(--text); font-weight: 600; }
+.hint button { color: var(--mute); padding: 2px; }
+
+/* gaming */
+.hero { position: relative; width: 100%; min-height: 168px; border-radius: 26px; background: var(--chrome); color: #14161a; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 8px; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 30px rgba(0,0,0,.35); overflow: hidden; transition: transform .12s; }
+.hero svg { width: 40px; height: 40px; stroke-width: 1.9; }
+.hero b { font-size: 21px; letter-spacing: -.01em; }
+.hero small { color: #4a5059; font-size: 13.5px; }
+.hero:active { transform: scale(.975); }
+.hero.off { background: var(--card); color: var(--dim); box-shadow: none; border: 1px solid var(--line); }
+.hero.off small { color: var(--mute); }
+.hero .flash { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(255,255,255,.95), rgba(255,255,255,0) 70%); opacity: 0; pointer-events: none; }
+.hero.hit .flash { animation: flash .6s ease-out; }
+@keyframes flash { from { opacity: 1; transform: scale(.4); } to { opacity: 0; transform: scale(1.6); } }
+.wide { width: 100%; height: 64px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 16.5px; font-weight: 600; }
+.wide:active { background: var(--card2); }
+.wide .dot { width: 14px; height: 14px; border-radius: 99px; background: var(--rec); box-shadow: 0 0 0 4px rgba(255,69,58,.18); }
+.wide.live { background: rgba(255,69,58,.14); border-color: rgba(255,69,58,.45); }
+.wide.live .dot { animation: pulse 1.2s infinite; border-radius: 4px; }
+@keyframes pulse { 50% { opacity: .35; } }
+.ping { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 14px; }
+.ping .ms { font-size: 46px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.ping .ms small { font-size: 17px; font-weight: 600; color: var(--dim); margin-left: 4px; }
+.ping .who { font-weight: 600; font-size: 16px; }
+.ping .sub { color: var(--dim); font-size: 13px; }
+.ping svg.spark { grid-column: 1 / -1; width: 100%; height: 48px; stroke-width: 2; }
+.good { color: var(--ok); } .mid { color: var(--warn); } .bad { color: var(--bad); }
+.minis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mini { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 12px; text-align: center; }
+.mini b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.mini span { font-size: 12px; color: var(--mute); }
+
+/* sound */
+.np { display: grid; grid-template-columns: 92px 1fr; gap: 16px; align-items: center; }
+.np .cover { width: 92px; height: 92px; border-radius: 16px; background: rgba(255,255,255,.08) center / cover no-repeat; display: grid; place-items: center; color: var(--mute); }
+.np .cover svg { width: 34px; height: 34px; }
+.np .t { min-width: 0; }
+.np .t b { display: block; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np .t span { display: block; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl { display: flex; justify-content: center; align-items: center; gap: 22px; margin-top: 16px; }
+.ctl button { width: 58px; height: 58px; border-radius: 99px; display: grid; place-items: center; background: var(--card2); }
+.ctl button.big { width: 74px; height: 74px; background: var(--chrome); color: #15171b; }
+.ctl button svg { width: 26px; height: 26px; }
+.ctl button.big svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
+.ctl button:active { transform: scale(.94); }
+.ctl button:disabled { opacity: .35; }
+.vol { display: grid; grid-template-columns: minmax(0, 1fr) 46px; align-items: center; gap: 6px 10px; padding: 10px 0; }
+.vol + .vol { border-top: 1px solid var(--line); }
+.vol .n { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 10px; font-size: 14.5px; }
+.vol .n span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vol .n span:last-child { color: var(--dim); font-variant-numeric: tabular-nums; }
+.vol .mute { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--card2); }
+.vol .mute.on { background: rgba(248,113,113,.16); color: var(--bad); }
+.sl { position: relative; height: 46px; border-radius: 14px; background: rgba(255,255,255,.07); overflow: hidden; touch-action: pan-y; }
+.sl i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--chrome); border-radius: 14px 0 0 14px; }
+.sl.muted i { background: rgba(255,255,255,.22); }
+
+/* soundboard */
+.sb-head { display: flex; justify-content: flex-end; }
+.stop { height: 40px; padding: 0 16px; border-radius: 99px; background: var(--card2); font-weight: 600; display: flex; gap: 8px; align-items: center; }
+.pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.pad { position: relative; aspect-ratio: 1.25; border-radius: 22px; background: var(--card); border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; overflow: hidden; }
+.pad .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--chrome); color: #15171b; }
+.pad .ic svg { width: 20px; height: 20px; }
+.pad b { font-size: 15.5px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pad:active { transform: scale(.97); background: var(--card2); }
+.pad.hit::after { content: ""; position: absolute; inset: 0; border-radius: 22px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); animation: ring .5s ease-out forwards; }
+@keyframes ring { to { box-shadow: inset 0 0 0 30px rgba(255,255,255,0); } }
+
+/* pc */
+.clock { padding: 6px 4px 2px; }
+.clock b { display: block; font-size: 64px; font-weight: 700; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.clock span { color: var(--dim); font-size: 16px; }
+.ev { display: flex; gap: 14px; align-items: center; }
+.ev i { width: 5px; align-self: stretch; border-radius: 9px; background: #8ab4ff; }
+.ev b { display: block; font-size: 17px; }
+.ev span { color: var(--dim); }
+.td { display: flex; align-items: center; gap: 14px; width: 100%; padding: 11px 0; text-align: left; }
+.td + .td { border-top: 1px solid var(--line); }
+.td .c { width: 26px; height: 26px; border-radius: 99px; border: 2px solid rgba(255,255,255,.35); flex: none; display: grid; place-items: center; color: transparent; }
+.td.done .c { background: var(--chrome); border-color: transparent; color: #15171b; }
+.td.done .tx { color: var(--mute); text-decoration: line-through; }
+.td .tx { flex: 1; min-width: 0; }
+.td .tm { color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+.td .tm.late { color: var(--bad); }
+.bars { display: flex; flex-direction: column; gap: 14px; }
+.bar .n { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 7px; }
+.bar .n span:last-child { color: var(--dim); font-variant-numeric: tabular-nums; }
+.bar .tr { height: 10px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.bar .tr i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--chrome); transition: width .6s; }
+.power { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.power button { height: 92px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.power button svg { width: 26px; height: 26px; }
+.power button:active { background: var(--card2); transform: scale(.97); }
+.out { align-self: center; color: var(--mute); font-size: 14px; padding: 10px; }
+
+/* sheet + toast */
+#sheet { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: grid; align-items: end; justify-items: center; padding: 16px 16px calc(var(--sb) + 16px); z-index: 5; }
+#sheet .box { width: min(440px, 100%); background: #1a1c21; border: 1px solid var(--line); border-radius: 26px; padding: 22px; text-align: center; animation: up .22s ease-out; }
+@keyframes up { from { transform: translateY(30px); opacity: 0; } }
+#sheet h3 { margin: 0 0 6px; font-size: 19px; }
+#sheet p { margin: 0 0 18px; color: var(--dim); }
+#sheet .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#sheet .row button { height: 52px; border-radius: 16px; background: var(--card2); font-weight: 600; font-size: 16px; }
+#sheet .row button.yes { background: var(--chrome); color: #15171b; }
+#toast { position: absolute; left: 50%; bottom: calc(var(--sb) + 22px); transform: translate(-50%, 20px); background: #f3f5f8; color: #15171b; padding: 11px 18px; border-radius: 99px;
+  font-weight: 600; font-size: 14.5px; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; z-index: 6; white-space: nowrap; max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+#toast.bad { background: #ffd9d6; color: #6b1410; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-clip" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 6v12l-8.5-6z" fill="currentColor"/><path d="M6.5 6v12"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 6v12l8.5-6z" fill="currentColor"/><path d="M17.5 6v12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5.5" width="4" height="13" rx="1.2"/><rect x="13.5" y="5.5" width="4" height="13" rx="1.2"/></symbol>
+  <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.5 4.5 8.5-9.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<div id="login" hidden>
+  <form class="lg" id="lg">
+    <img src="/icon.png" alt="">
+    <h1>PC Deck</h1>
+    <p data-t="Enter the password you set in PC Dashboard."></p>
+    <input id="pw" type="password" autocomplete="current-password" enterkeyhint="go" data-ph="Password">
+    <button class="go" type="submit" data-t="Connect"></button>
+    <div class="err" id="lg-err"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h2 id="title">Gaming</h2>
+    <span class="conn" id="conn" hidden data-t="Offline"></span>
+    <div class="dots" id="dots"></div>
+  </header>
+  <main id="pages">
+    <section class="page" data-name="Gaming">
+      <div class="wrap">
+        <div class="hint" id="hint" hidden><div><span data-t="Tip:"></span> <b data-t="Share → Add to Home Screen"></b><span data-t=", then the Deck runs in full screen."></span></div><button id="hint-x" aria-label="close"><svg><use href="#i-x"/></svg></button></div>
+        <button class="hero" id="clip"><span class="flash"></span><svg><use href="#i-clip"/></svg><b id="clip-t"></b><small id="clip-s"></small></button>
+        <button class="wide" id="rec"><span class="dot"></span><span id="rec-t"></span></button>
+        <div class="card ping">
+          <div><div class="who" id="p-who"></div><div class="sub" id="p-sub"></div></div>
+          <div class="ms" id="p-ms">–</div>
+          <svg class="spark" id="p-spark" viewBox="0 0 300 48" preserveAspectRatio="none"><path id="p-line"/></svg>
+        </div>
+        <div class="minis">
+          <div class="mini"><b id="m-cpu">–</b><span data-t="Processor"></span></div>
+          <div class="mini"><b id="m-gpu">–</b><span data-t="Graphics"></span></div>
+          <div class="mini"><b id="m-ram">–</b><span data-t="Memory"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" data-name="Sound">
+      <div class="wrap">
+        <div class="card">
+          <div class="np">
+            <div class="cover" id="np-cover"><svg><use href="#i-note"/></svg></div>
+            <div class="t"><b id="np-title"></b><span id="np-sub"></span></div>
+          </div>
+          <div class="ctl">
+            <button id="np-prev" aria-label="previous"><svg><use href="#i-prev"/></svg></button>
+            <button class="big" id="np-play" aria-label="play"><svg><use href="#i-play"/></svg></button>
+            <button id="np-next" aria-label="next"><svg><use href="#i-next"/></svg></button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="label" data-t="Volume"></div>
+          <div id="mixer"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" data-name="Soundboard">
+      <div class="wrap">
+        <div class="sb-head"><button class="stop" id="sb-stop"><svg><use href="#i-stop"/></svg><span data-t="Stop all"></span></button></div>
+        <div class="pads" id="pads"></div>
+      </div>
+    </section>
+
+    <section class="page" data-name="PC">
+      <div class="wrap">
+        <div class="clock"><b id="clock">--:--</b><span id="date"></span></div>
+        <div class="card" id="ev-card" hidden><div class="ev"><i id="ev-c"></i><div><b id="ev-t"></b><span id="ev-w"></span></div></div></div>
+        <div class="two">
+          <div class="card"><div class="label" data-t="To-dos"></div><div id="todos"></div></div>
+          <div class="card"><div class="label" data-t="This PC"></div>
+            <div class="bars">
+              <div class="bar"><div class="n"><span data-t="Processor"></span><span id="b-cpu-v"></span></div><div class="tr"><i id="b-cpu"></i></div></div>
+              <div class="bar"><div class="n"><span data-t="Graphics"></span><span id="b-gpu-v"></span></div><div class="tr"><i id="b-gpu"></i></div></div>
+              <div class="bar"><div class="n"><span data-t="Memory"></span><span id="b-ram-v"></span></div><div class="tr"><i id="b-ram"></i></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="power">
+          <button id="pw-lock"><svg><use href="#i-lock"/></svg><span data-t="Lock"></span></button>
+          <button id="pw-sleep"><svg><use href="#i-moon"/></svg><span data-t="Sleep"></span></button>
+          <button id="pw-restart"><svg><use href="#i-restart"/></svg><span data-t="Restart"></span></button>
+        </div>
+        <button class="out" id="logout" data-t="Log out this device"></button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="sheet" hidden><div class="box"><h3 id="sh-t"></h3><p id="sh-p"></p><div class="row"><button id="sh-no"></button><button class="yes" id="sh-yes"></button></div></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const DE = {
+  "Enter the password you set in PC Dashboard.": "Gib das Passwort ein, das du in PC Dashboard festgelegt hast.",
+  "Password": "Passwort", "Connect": "Verbinden", "Offline": "Keine Verbindung",
+  "Gaming": "Gaming", "Sound": "Sound", "Soundboard": "Soundboard", "PC": "PC",
+  "Tip:": "Tipp:", "Share → Add to Home Screen": "Teilen → Zum Home-Bildschirm", ", then the Deck runs in full screen.": ", dann läuft das Deck im Vollbild.",
+  "Save clip": "Clip speichern", "Start recording": "Aufnahme starten", "Stop recording": "Aufnahme beenden",
+  "Processor": "Prozessor", "Graphics": "Grafik", "Memory": "Arbeitsspeicher", "Volume": "Lautstärke", "Stop all": "Alle stoppen",
+  "To-dos": "To-dos", "This PC": "Dieser PC", "Lock": "Sperren", "Sleep": "Energie sparen", "Restart": "Neu starten",
+  "Log out this device": "Dieses Gerät abmelden", "Wrong password": "Falsches Passwort", "Too many tries. Wait a minute.": "Zu viele Versuche. Warte eine Minute.",
+  "Can't reach the PC": "PC nicht erreichbar", "Clipping is off": "Clipping ist aus", "Switch it on in PC Dashboard": "Schalte es in PC Dashboard ein",
+  "Starting …": "Startet …", "Saving …": "Speichert …", "Saved": "Gespeichert", "The last {s} seconds": "Die letzten {s} Sekunden",
+  "Game server": "Spielserver", "No game server visible, internet ping": "Kein Spielserver sichtbar, Internet-Ping", "Internet": "Internet",
+  "Your connection to the internet": "Deine Verbindung ins Internet", "Nothing is playing": "Gerade läuft nichts", "Everything": "Gesamt",
+  "No sounds yet": "Noch keine Sounds", "Add sounds in PC Dashboard → Deck.": "Füge Sounds in PC Dashboard → Deck hinzu.",
+  "Nothing due today": "Heute nichts fällig", "Today": "Heute", "Tomorrow": "Morgen", "All day": "Ganztägig",
+  "Put the PC to sleep?": "PC in den Energiesparmodus?", "Restart the PC?": "PC neu starten?", "Unsaved work in open programs may be lost.": "Ungespeicherte Arbeit in offenen Programmen kann verloren gehen.",
+  "You can wake it with the keyboard or mouse.": "Du weckst ihn mit Tastatur oder Maus.", "Cancel": "Abbrechen", "Locked": "Gesperrt",
+  "Something went wrong": "Etwas hat nicht geklappt", "Logged out": "Abgemeldet",
+  "That to-do is gone": "Dieses To-do gibt es nicht mehr", "That sound is gone": "Diesen Sound gibt es nicht mehr", "Clipping is off.": "Clipping ist aus.",
+};
+let lang = (navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en";
+const t = (k, v = {}) => (lang === "de" && DE[k] ? DE[k] : k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.dataset.t)));
+  document.querySelectorAll("[data-ph]").forEach((e) => (e.placeholder = t(e.dataset.ph)));
+  pageTitle();
+}
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch {} };
+let toastT;
+function toast(msg, bad = false) {
+  const el = $("#toast"); el.textContent = msg; el.classList.toggle("bad", bad); el.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1800);
+}
+function confirmBox(title, text, yes) {
+  return new Promise((res) => {
+    $("#sh-t").textContent = title; $("#sh-p").textContent = text; $("#sh-yes").textContent = yes; $("#sh-no").textContent = t("Cancel");
+    $("#sheet").hidden = false;
+    const done = (v) => { $("#sheet").hidden = true; res(v); };
+    $("#sh-yes").onclick = () => done(true); $("#sh-no").onclick = () => done(false);
+    $("#sheet").onclick = (e) => { if (e.target.id === "sheet") done(false); };
+  });
+}
+
+/* ---------- talking to the PC ---------- */
+async function post(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json", "x-deck": "1" }, body: JSON.stringify(body || {}), credentials: "same-origin" });
+  if (r.status === 401 && path !== "/api/login") { showLogin(); throw new Error("login"); }
+  return r;
+}
+async function act(a, extra) {
+  try {
+    const r = await post("/api/do", { a, ...extra });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); toast(j.error && j.error !== "unknown" ? t(j.error) : t("Something went wrong"), true); return false; }
+    clearTimeout(timer); timer = setTimeout(tick, 250);
+    return true;
+  } catch (e) { if (e.message !== "login") toast(t("Can't reach the PC"), true); return false; }
+}
+
+let S = null, artKey = "", timer = 0, failing = 0, busy = false;
+async function tick() {
+  clearTimeout(timer);
+  if (document.hidden || $("#app").hidden || busy) return;
+  busy = true;
+  try {
+    const r = await fetch("/api/state?art=" + encodeURIComponent(artKey), { credentials: "same-origin", cache: "no-store" });
+    if (r.status === 401) { busy = false; return showLogin(); }
+    const s = await r.json();
+    failing = 0; $("#conn").hidden = true;
+    if (s.lang && (s.lang === "de" ? "de" : "en") !== lang) { lang = s.lang === "de" ? "de" : "en"; applyLang(); clock(); }
+    S = s; render();
+  } catch { if (++failing > 1) $("#conn").hidden = false; }
+  busy = false;
+  timer = setTimeout(tick, failing ? 2000 : 1000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) tick(); });
+
+/* ---------- login ---------- */
+function showLogin() {
+  clearTimeout(timer);
+  $("#app").hidden = true; $("#login").hidden = false; $("#lg-err").textContent = "";
+  setTimeout(() => $("#pw").focus(), 200);
+}
+function showApp() { $("#login").hidden = true; $("#app").hidden = false; layoutDots(); goTo(+localStorage.getItem("deck-page") || 0, false); hint(); tick(); }
+$("#lg").onsubmit = async (e) => {
+  e.preventDefault();
+  const pw = $("#pw").value;
+  if (!pw) return;
+  try {
+    const r = await post("/api/login", { password: pw });
+    if (r.ok) { $("#pw").value = ""; $("#pw").blur(); showApp(); return; }
+    const j = await r.json().catch(() => ({}));
+    $("#lg-err").textContent = j.error === "wait" ? t("Too many tries. Wait a minute.") : t("Wrong password");
+    $("#pw").select();
+  } catch { $("#lg-err").textContent = t("Can't reach the PC"); }
+};
+$("#logout").onclick = async () => { try { await post("/api/logout"); } catch {} toast(t("Logged out")); showLogin(); };
+
+/* ---------- pages ---------- */
+const pages = [...document.querySelectorAll(".page")];
+let cur = 0;
+function layoutDots() {
+  $("#dots").innerHTML = pages.map((p) => `<button aria-label="${esc(p.dataset.name)}"><i></i></button>`).join("");
+  [...$("#dots").children].forEach((b, i) => (b.onclick = () => goTo(i)));
+  markDot();
+}
+function markDot() { [...$("#dots").children].forEach((b, i) => b.classList.toggle("on", i === cur)); pageTitle(); }
+function pageTitle() { $("#title").textContent = t(pages[cur]?.dataset.name || ""); }
+function goTo(i, smooth = true) {
+  i = Math.max(0, Math.min(pages.length - 1, i));
+  $("#pages").scrollTo({ left: i * $("#pages").clientWidth, behavior: smooth ? "smooth" : "auto" });
+  cur = i; markDot(); localStorage.setItem("deck-page", i);
+}
+let scrollT;
+$("#pages").addEventListener("scroll", () => {
+  const i = Math.round($("#pages").scrollLeft / Math.max(1, $("#pages").clientWidth));
+  if (i !== cur) { cur = i; markDot(); }
+  clearTimeout(scrollT); scrollT = setTimeout(() => localStorage.setItem("deck-page", cur), 200);
+}, { passive: true });
+addEventListener("resize", () => goTo(cur, false));
+
+function hint() {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  $("#hint").hidden = !ios || standalone || localStorage.getItem("deck-hint") === "1";
+}
+$("#hint-x").onclick = () => { localStorage.setItem("deck-hint", "1"); $("#hint").hidden = true; };
+
+/* ---------- render ---------- */
+const pctOf = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const clsMs = (ms) => (ms == null ? "" : ms < 60 ? "good" : ms < 120 ? "mid" : "bad");
+const mmss = (s) => { s = Math.max(0, Math.floor(s)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
+
+function render() {
+  const s = S; if (!s) return;
+  const c = s.clips || {};
+  $("#clip").classList.toggle("off", !c.on);
+  $("#clip-t").textContent = c.on ? (c.saving ? t("Saving …") : t("Save clip")) : t("Clipping is off");
+  $("#clip-s").textContent = !c.on ? t("Switch it on in PC Dashboard") : !c.active ? t("Starting …") : t("The last {s} seconds", { s: c.secs || 30 });
+  const rec = c.recording != null;
+  $("#rec").classList.toggle("live", rec);
+  $("#rec").hidden = !c.on;
+  $("#rec-t").textContent = rec ? `${t("Stop recording")} · ${mmss(c.recording)}` : t("Start recording");
+
+  const p = s.ping;
+  $("#p-who").textContent = p && p.game ? p.game : t("Internet");
+  $("#p-sub").textContent = p && p.game ? (p.server ? t("Game server") : t("No game server visible, internet ping")) : t("Your connection to the internet");
+  $("#p-ms").className = "ms " + clsMs(p && p.ms);
+  $("#p-ms").innerHTML = !p || p.ms == null ? "–" : `${p.ms}<small>ms</small>`;
+  const h = (p && p.hist) || [];
+  if (h.length > 1) {
+    const max = Math.max(60, ...h) * 1.15;
+    $("#p-line").setAttribute("d", h.map((v, i) => `${i ? "L" : "M"}${((i / (h.length - 1)) * 300).toFixed(1)} ${(46 - (v / max) * 44).toFixed(1)}`).join(" "));
+    $("#p-spark").setAttribute("class", "spark " + clsMs(p.ms));
+  } else $("#p-line").setAttribute("d", "");
+
+  const st = s.stats || {};
+  const ram = pctOf(st.ram_used, st.ram_total), cpu = Math.round(st.cpu || 0);
+  $("#m-cpu").textContent = cpu + "%";
+  $("#m-gpu").textContent = st.gpu == null ? "–" : st.gpu_temp != null ? Math.round(st.gpu_temp) + "°" : Math.round(st.gpu) + "%";
+  $("#m-ram").textContent = ram + "%";
+  $("#b-cpu").style.width = cpu + "%"; $("#b-cpu-v").textContent = cpu + "%";
+  $("#b-gpu").style.width = Math.round(st.gpu || 0) + "%";
+  $("#b-gpu-v").textContent = st.gpu == null ? "–" : Math.round(st.gpu) + "%" + (st.gpu_temp != null ? ` · ${Math.round(st.gpu_temp)}°C` : "");
+  $("#b-ram").style.width = ram + "%";
+  $("#b-ram-v").textContent = st.ram_total ? `${(st.ram_used / 2 ** 30).toFixed(1)} / ${Math.round(st.ram_total / 2 ** 30)} GB` : "–";
+
+  renderMedia(s.media);
+  renderMixer(s.mixer);
+  renderPads(s.sounds || []);
+  renderPlan(s);
+}
+
+function renderMedia(m) {
+  const has = !!(m && m.title);
+  if (has && m.art) { $("#np-cover").style.backgroundImage = `url("${m.art}")`; $("#np-cover").innerHTML = ""; }
+  if (!has || !m.art_key) { $("#np-cover").style.backgroundImage = ""; $("#np-cover").innerHTML = `<svg><use href="#i-note"/></svg>`; }
+  artKey = has ? m.art_key || "" : "";
+  $("#np-title").textContent = has ? m.title : t("Nothing is playing");
+  $("#np-sub").textContent = has ? [m.artist, m.app].filter(Boolean).join(" · ") : "";
+  $("#np-play").innerHTML = `<svg><use href="#i-${has && m.playing ? "pause" : "play"}"/></svg>`;
+  $("#np-play").disabled = !has; $("#np-prev").disabled = !has || !m.can_prev; $("#np-next").disabled = !has || !m.can_next;
+}
+$("#np-play").onclick = () => { buzz(); act("media", { cmd: "toggle" }); };
+$("#np-prev").onclick = () => { buzz(); act("media", { cmd: "prev" }); };
+$("#np-next").onclick = () => { buzz(); act("media", { cmd: "next" }); };
+
+/* volume: own sliders, so a sideways drag moves the slider and not the page */
+const touched = {}; // key -> time of the last own change; the PC's value waits a moment
+function renderMixer(mx) {
+  const box = $("#mixer");
+  if (!mx) { box.innerHTML = ""; box.dataset.keys = ""; return; }
+  const rows = [{ key: "master", name: t("Everything"), volume: mx.master, muted: mx.muted }, ...(mx.apps || [])];
+  const want = rows.map((r) => r.key + ":" + r.name).join("|");
+  if (box.dataset.keys !== want) {
+    box.dataset.keys = want;
+    box.innerHTML = rows.map((r) => `<div class="vol" data-k="${esc(r.key)}"><div class="n"><span>${esc(r.name)}</span><span class="v"></span></div>
+      <div class="sl"><i></i></div><button class="mute" aria-label="mute"></button></div>`).join("");
+    box.querySelectorAll(".vol").forEach(wire);
+  }
+  rows.forEach((r, i) => {
+    const el = box.children[i];
+    if (el && Date.now() - (touched[r.key] || 0) > 1500) showVol(el, r.volume, r.muted);
+  });
+}
+function showVol(el, v, muted) {
+  el._v = v; el._m = !!muted;
+  el.querySelector(".sl i").style.width = Math.round(v * 100) + "%";
+  el.querySelector(".sl").classList.toggle("muted", !!muted);
+  el.querySelector(".v").textContent = muted ? "–" : Math.round(v * 100) + "%";
+  const b = el.querySelector(".mute");
+  b.classList.toggle("on", !!muted);
+  const want = muted ? "mute" : "vol";
+  if (b.dataset.i !== want) { b.dataset.i = want; b.innerHTML = `<svg><use href="#i-${want}"/></svg>`; }
+}
+function wire(el) {
+  const key = el.dataset.k, sl = el.querySelector(".sl");
+  let sendT = 0, last = 0, down = false;
+  const at = (e) => { const r = sl.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  const send = (v, now) => {
+    touched[key] = Date.now();
+    clearTimeout(sendT);
+    const go = () => { last = Date.now(); const unmute = el._sentMute; el._sentMute = false; act("volume", { key, volume: v, ...(unmute ? { muted: false } : {}) }); };
+    if (now || Date.now() - last > 120) go(); else sendT = setTimeout(go, 120);
+  };
+  const move = (e) => { const v = at(e); if (el._m) el._sentMute = true; showVol(el, v, false); return v; };
+  sl.addEventListener("pointerdown", (e) => { down = true; try { sl.setPointerCapture(e.pointerId); } catch {} send(move(e)); });
+  sl.addEventListener("pointermove", (e) => { if (down) send(move(e)); });
+  sl.addEventListener("pointerup", (e) => { if (!down) return; down = false; send(move(e), true); });
+  sl.addEventListener("pointercancel", () => (down = false));
+  el.querySelector(".mute").onclick = () => { buzz(); touched[key] = Date.now(); const m = !el._m; showVol(el, el._v, m); act("volume", { key, muted: m }); };
+}
+
+function renderPads(list) {
+  const box = $("#pads");
+  const want = list.map((x) => x.id + ":" + x.name).join("|") || "-";
+  if (box.dataset.keys === want) return;
+  box.dataset.keys = want;
+  $("#sb-stop").hidden = !list.length;
+  box.innerHTML = list.length ? list.map((x) => `<button class="pad" data-id="${esc(x.id)}"><span class="ic"><svg><use href="#i-note"/></svg></span><b>${esc(x.name)}</b></button>`).join("")
+    : `<div class="card empty" style="grid-column:1/-1"><b>${esc(t("No sounds yet"))}</b><br>${esc(t("Add sounds in PC Dashboard → Deck."))}</div>`;
+  box.querySelectorAll(".pad").forEach((b) => (b.onclick = () => {
+    buzz(); b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit");
+    act("sound", { id: b.dataset.id });
+  }));
+}
+$("#sb-stop").onclick = () => { buzz(); act("stop"); };
+
+function dayName(date, today) {
+  if (date === today) return t("Today");
+  const d = new Date(date + "T12:00"), n = new Date(today + "T12:00");
+  if (Math.round((d - n) / 864e5) === 1) return t("Tomorrow");
+  return d.toLocaleDateString(lang === "de" ? "de-DE" : "en-US", { weekday: "long", day: "numeric", month: "long" });
+}
+const doneNow = {}; // id -> when it was ticked here, so it shows ticked for a moment
+function renderPlan(s) {
+  const ev = s.next;
+  $("#ev-card").hidden = !ev;
+  if (ev) {
+    $("#ev-c").style.background = ev.color || "#8ab4ff";
+    $("#ev-t").textContent = ev.title;
+    $("#ev-w").textContent = dayName(ev.date, s.today) + " · " + (ev.time || t("All day"));
+  }
+  const list = s.todos || [];
+  const box = $("#todos");
+  const want = list.map((x) => x.id + x.text + x.time + x.late).join("|") || "-";
+  if (box.dataset.keys === want) return;
+  box.dataset.keys = want;
+  box.innerHTML = list.length ? list.map((x) => `<button class="td" data-id="${esc(x.id)}">
+      <span class="c"><svg width="16" height="16"><use href="#i-check"/></svg></span><span class="tx">${esc(x.text)}</span>
+      <span class="tm${x.late ? " late" : ""}">${esc(x.time || "")}</span></button>`).join("") : `<div class="empty">${esc(t("Nothing due today"))}</div>`;
+  box.querySelectorAll(".td").forEach((b) => (b.onclick = () => {
+    if (b.classList.contains("done")) return;
+    buzz(); b.classList.add("done"); act("todo", { id: b.dataset.id });
+  }));
+}
+
+/* ---------- buttons ---------- */
+$("#clip").onclick = async () => {
+  if (!S || !S.clips || !S.clips.on) return toast(t("Clipping is off"), true);
+  buzz(); const h = $("#clip"); h.classList.remove("hit"); void h.offsetWidth; h.classList.add("hit");
+  if (await act("clip")) toast(t("Saved"));
+};
+$("#rec").onclick = () => { buzz(); act("record"); };
+$("#pw-lock").onclick = async () => { buzz(); if (await act("lock")) toast(t("Locked")); };
+$("#pw-sleep").onclick = async () => { if (await confirmBox(t("Put the PC to sleep?"), t("You can wake it with the keyboard or mouse."), t("Sleep"))) act("sleep"); };
+$("#pw-restart").onclick = async () => { if (await confirmBox(t("Restart the PC?"), t("Unsaved work in open programs may be lost."), t("Restart"))) act("restart"); };
+
+function clock() {
+  const d = new Date();
+  $("#clock").textContent = d.toLocaleTimeString(lang === "de" ? "de-DE" : [], { hour: "2-digit", minute: "2-digit" });
+  $("#date").textContent = d.toLocaleDateString(lang === "de" ? "de-DE" : "en-US", { weekday: "long", day: "numeric", month: "long" });
+}
+setInterval(clock, 5000);
+
+/* ---------- start ---------- */
+applyLang(); clock();
+fetch("/api/state", { credentials: "same-origin", cache: "no-store" })
+  .then((r) => (r.status === 401 ? showLogin() : r.json().then((s) => { if (s.lang) lang = s.lang === "de" ? "de" : "en"; applyLang(); clock(); S = s; showApp(); })))
+  .catch(() => { showLogin(); $("#lg-err").textContent = t("Can't reach the PC"); });
+</script>
+</body>
+</html>
