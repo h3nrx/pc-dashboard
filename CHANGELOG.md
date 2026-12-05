@@ -2,6 +2,16 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.1 - New icon · 5 Dec 2026
+
+A new app icon in the h3 look: a silver monitor with live bars on black. You see it in the taskbar, the tray and on the `.exe`.
+
+<details><summary>Deutsch</summary>
+
+Ein neues App-Icon im h3-Look: ein silberner Monitor mit Live-Balken auf Schwarz. Zu sehen in der Taskleiste, im Tray und an der `.exe`.
+
+</details>
+
 ## 1.0.0 - First release · 5 Dec 2026
 
 One calm window for everything on your Windows PC. A single `.exe`, no installer, no account.
