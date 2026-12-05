@@ -2,6 +2,18 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.4 - Deck QR code · 5 Dec 2026
+
+**Fixed**
+- The QR code in the Deck tab is visible again. It was drawn as a plain light square.
+
+<details><summary>Deutsch</summary>
+
+**Behoben**
+- Der QR-Code im Deck-Tab ist wieder zu sehen. Er wurde als helles Quadrat gezeichnet.
+
+</details>
+
 ## 1.0.3 - Settings scroll again · 5 Dec 2026
 
 **Fixed**
