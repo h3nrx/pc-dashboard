@@ -19,7 +19,7 @@ One calm window for everything on your Windows PC. A single `.exe`, no installer
 - Four looks or your own picture, English and German, updates right inside the app
 
 **Install**
-Download `PC-Dashboard.exe` below and start it. It isn't signed, so SmartScreen may ask once: **More info → Run anyway**. Coming from an older version? Close it, replace the `.exe`, start it again: your settings stay.
+Download `PC-Dashboard.exe` below and start it. It isn't signed, so SmartScreen may ask once: **More info → Run anyway**.
 
 <details><summary>Deutsch</summary>
 
@@ -38,6 +38,6 @@ Ein ruhiges Fenster für alles auf deinem Windows-PC. Eine einzige `.exe`, kein 
 - Vier Looks oder ein eigenes Bild, Englisch und Deutsch, Updates direkt in der App
 
 **Installieren**
-Lade unten `PC-Dashboard.exe` herunter und starte sie. Sie ist nicht signiert, SmartScreen fragt deshalb einmal: **Weitere Informationen → Trotzdem ausführen**. Du hast eine ältere Version? Schließen, `.exe` ersetzen, neu starten: deine Einstellungen bleiben.
+Lade unten `PC-Dashboard.exe` herunter und starte sie. Sie ist nicht signiert, SmartScreen fragt deshalb einmal: **Weitere Informationen → Trotzdem ausführen**.
 
 </details>
