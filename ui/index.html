@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PC Dashboard</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="chrome" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fafafc"/><stop offset=".38" stop-color="#c4c7cd"/>
+      <stop offset=".5" stop-color="#6a6d74"/><stop offset=".66" stop-color="#d6d9de"/><stop offset="1" stop-color="#9a9da5"/>
+    </linearGradient>
+    <linearGradient id="chromeH" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9a9da5"/><stop offset=".5" stop-color="#f4f5f7"/><stop offset="1" stop-color="#c4c7cd"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e6e8ec" stop-opacity=".22"/><stop offset="1" stop-color="#e6e8ec" stop-opacity="0"/>
+    </linearGradient>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-6v6H5A1.5 1.5 0 0 1 3.5 19z"/></symbol>
+    <symbol id="i-disk" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 14h17"/><circle cx="16.5" cy="16.6" r=".6"/><circle cx="13.8" cy="16.6" r=".6"/></symbol>
+    <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8"/><path d="M7.2 6.6a7 7 0 1 0 9.6 0"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.6 4.8 3.2 7.4 9 9-5.8 1.6-8.4 4.2-9 9-.6-4.8-3.2-7.4-9-9 5.8-1.6 8.4-4.2 9-9z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4.2l2 2H19a1.5 1.5 0 0 1 1.5 1.5V17A1.5 1.5 0 0 1 19 18.5H5A1.5 1.5 0 0 1 3.5 17z"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V5h5v2M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2.5"/><path d="M9 20h6M12 16.5V20"/><path d="M8 12.5h4.5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5.5 4 18 11.2l-5.6 1.4-2.6 5.6z"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-7l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 15V7A1.5 1.5 0 0 1 5 5.5z"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3"/></symbol>
+    <symbol id="i-ram" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="9" rx="1.8"/><path d="M7 10.5v2M10.5 10.5v2M14 10.5v2M17.5 10.5v2M6 16v2.5M18 16v2.5"/></symbol>
+    <symbol id="i-gpu" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="11" rx="2"/><circle cx="9" cy="11.5" r="3"/><circle cx="16" cy="11.5" r="1.6"/><path d="M5 17v2.5M8 17v2.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5M14 9l2 2"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10M19.5 4.5 11 13M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V9a1.5 1.5 0 0 1 1.5-1.5h4"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10 9.2 5 2.8-5 2.8z"/></symbol>
+    <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L11 18l-5-5z"/><path d="M6 13l-2.2 2.2a2.5 2.5 0 0 0 0 3.5l1.5 1.5a2.5 2.5 0 0 0 3.5 0L11 18"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="m5 19 14-14"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M5.5 15.5A1 1 0 0 1 4.5 14.5v-8a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6.5" cy="7" r="2.8"/><circle cx="6.5" cy="17" r="2.8"/><path d="M8.8 8.6 20 17M8.8 15.4 20 7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5.5v13M16 5.5v13" stroke-width="3"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM16 9.5l5 5M21 9.5l-5 5"/></symbol>
+    <symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3v18M7 8l-3 4 3 4M17 8l3 4-3 4"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9.5a5 5 0 0 1 0 10H11"/></symbol>
+    <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4.5 18.5v-3M9.5 18.5v-6.5M14.5 18.5v-10M19.5 18.5v-13"/></symbol>
+    <symbol id="i-airplay" viewBox="0 0 24 24"><path d="M7 17.5H5A1.5 1.5 0 0 1 3.5 16V5.5A1.5 1.5 0 0 1 5 4h14a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 1-1.5 1.5h-2"/><path d="M12 14l5 6H7z"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.5h14A1.5 1.5 0 0 1 20.5 6v9l-5.5 5.5H5A1.5 1.5 0 0 1 3.5 19V6A1.5 1.5 0 0 1 5 4.5z"/><path d="M20.5 15H16.5a1.5 1.5 0 0 0-1.5 1.5v4M7.5 9h9M7.5 12.5h5"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M17.5 6v12L9 12z" fill="currentColor"/><path d="M6.5 6v12" stroke-width="2.2"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6.5 6v12L15 12z" fill="currentColor"/><path d="M17.5 6v12" stroke-width="2.2"/></symbol>
+    <symbol id="i-side" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></symbol>
+    <symbol id="i-show" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+    <symbol id="i-ghost" viewBox="0 0 24 24"><path d="M6 20V10a6 6 0 0 1 12 0v10l-2-1.6-2 1.6-2-1.6-2 1.6-2-1.6z"/><circle cx="10" cy="10.5" r=".6"/><circle cx="14" cy="10.5" r=".6"/></symbol>
+    <symbol id="i-sort" viewBox="0 0 24 24"><path d="M4 6.5h16M7 12h10M10 17.5h4"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-todo" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="m8.2 12.2 2.6 2.6 5-5.4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.6 2H4.6z"/><path d="M10 20.8a2.1 2.1 0 0 0 4 0"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7.2 18.5h10.3a3.9 3.9 0 0 0 .5-7.8 5.6 5.6 0 0 0-10.7-1.4A4.6 4.6 0 0 0 7.2 18.5z"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4.5 11.5V10A3.5 3.5 0 0 1 8 6.5h11.5l-3-3M19.5 12.5V14a3.5 3.5 0 0 1-3.5 3.5H4.5l3 3"/></symbol>
+      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+  </defs>
+</svg>
+
+<div class="bgimg"></div>
+<div class="ambient"><i></i><i></i><i></i></div>
+
+<canvas id="fx" width="1180" height="760"></canvas>
+<div class="lights" id="lights"></div>
+
+<div class="app">
+  <aside class="side" data-tauri-drag-region>
+    <div class="brand" data-tauri-drag-region>
+      <div data-tauri-drag-region><b id="brand"></b><span>Dashboard</span></div>
+      <button class="icon-btn mini-btn" id="side-mini" title="Collapse sidebar"><svg><use href="#i-side"/></svg></button>
+    </div>
+    <nav>
+      <span class="nav-ind" id="nav-ind"></span>
+      <button class="nav active" data-page="overview" title="Overview"><svg><use href="#i-home"/></svg><span>Overview</span></button>
+      <div class="nav-group"><span>Games &amp; media</span></div>
+      <button class="nav" data-page="gaming" title="Gaming"><svg><use href="#i-target"/></svg><span>Gaming</span><i class="nav-rec" id="nav-cross"></i></button>
+      <button class="nav" data-page="sound" title="Sound"><svg><use href="#i-volume"/></svg><span>Sound</span></button>
+      <button class="nav" data-page="clips" title="Clips"><svg><use href="#i-film"/></svg><span>Clips</span><i class="nav-rec" id="nav-rec"></i></button>
+      <div class="nav-group"><span>PC</span></div>
+      <button class="nav" data-page="storage" title="Storage"><svg><use href="#i-disk"/></svg><span>Storage</span></button>
+      <button class="nav" data-page="autostart" title="Startup apps"><svg><use href="#i-power"/></svg><span>Startup apps</span></button>
+      <button class="nav" data-page="themes" title="Themes"><svg><use href="#i-spark"/></svg><span>Themes</span></button>
+      <div class="nav-group"><span>Tools</span></div>
+      <button class="nav" data-page="notes" title="Notes"><svg><use href="#i-note"/></svg><span>Notes</span></button>
+      <button class="nav" data-page="todos" title="To-dos"><svg><use href="#i-todo"/></svg><span>To-dos</span><i class="nav-count" id="nav-td"></i></button>
+      <button class="nav" data-page="calendar" title="Calendar"><svg><use href="#i-cal"/></svg><span>Calendar</span></button>
+      <button class="nav" data-page="airplay" title="AirPlay"><svg><use href="#i-airplay"/></svg><span>AirPlay</span><i class="nav-rec" id="nav-ap"></i></button>
+      <button class="nav nav-last nav-fixed" data-page="custom" title="Customize"><svg><use href="#i-brush"/></svg><span>Customize</span></button>
+      <button class="nav nav-fixed" data-page="settings" title="Settings"><svg><use href="#i-gear"/></svg><span>Settings</span><i class="nav-rec" id="nav-upd"></i></button>
+    </nav>
+    <div class="side-foot" data-tauri-drag-region>
+      <div class="up" title="Uptime"><svg><use href="#i-clock"/></svg><span>Uptime</span><b id="uptime">–</b></div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="bar" data-tauri-drag-region>
+      <div data-tauri-drag-region>
+        <h1 id="title" data-tauri-drag-region>Overview</h1>
+        <p id="subtitle" data-tauri-drag-region></p>
+      </div>
+      <div class="win">
+        <button id="w-min" title="Minimize"><svg><use href="#i-min"/></svg></button>
+        <button id="w-close" class="x" title="Close"><svg><use href="#i-close"/></svg></button>
+      </div>
+    </header>
+
+    <div class="scroll" id="scroll">
+      <!-- OVERVIEW -->
+      <section class="page show" id="overview">
+        <div class="top-row">
+          <div class="card drive" id="drive"><div class="d-track" id="d-track"></div><div class="d-dots" id="d-dots"></div></div>
+
+          <div class="card jarvis" id="jarvis" title="Click to set up Jarvis">
+            <div class="s-top">
+              <svg><use href="#i-mic"/></svg><span>Jarvis</span>
+              <span class="chip" id="j-chip"><i></i><span>Checking …</span></span>
+              <span class="j-key"><svg><use href="#i-key"/></svg>Set up</span>
+            </div>
+            <div class="j-body">
+              <div class="orb" id="j-orb" title="Hold to talk"><i></i><i></i><i></i><b></b></div>
+              <div class="j-log" id="j-log">
+                <div class="j-line idle" id="j-idle">Hold your forward mouse button and talk.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="live">
+          <div class="card stat" id="s-cpu">
+            <div class="s-top"><svg><use href="#i-cpu"/></svg><span>CPU</span><b class="s-val">–</b></div>
+            <svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
+            <span class="s-sub">Processor load</span>
+          </div>
+          <div class="card stat" id="s-ram">
+            <div class="s-top"><svg><use href="#i-ram"/></svg><span>Memory</span><b class="s-val">–</b></div>
+            <svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
+            <span class="s-sub">–</span>
+          </div>
+          <div class="card stat" id="s-gpu">
+            <div class="s-top"><svg><use href="#i-gpu"/></svg><span>GPU</span><b class="s-val">–</b></div>
+            <svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
+            <span class="s-sub">–</span>
+          </div>
+        </div>
+
+        <div class="tiles">
+          <button class="card tile" data-go="clips" data-alt="themes">
+            <svg class="ti"><use href="#i-film"/></svg>
+            <span class="tl">Clips</span><b id="t-clips">…</b><span class="ts" id="t-clips-s"></span>
+            <svg class="go"><use href="#i-arrow"/></svg>
+          </button>
+          <button class="card tile" data-go="storage">
+            <svg class="ti"><use href="#i-trash"/></svg>
+            <span class="tl">Can be cleaned</span><b id="t-clean">…</b><span class="ts" id="t-clean-s">searching</span>
+            <svg class="go"><use href="#i-arrow"/></svg>
+          </button>
+          <button class="card tile" data-go="autostart">
+            <svg class="ti"><use href="#i-power"/></svg>
+            <span class="tl">Startup apps</span><b id="t-auto">…</b><span class="ts" id="t-auto-s"></span>
+            <svg class="go"><use href="#i-arrow"/></svg>
+          </button>
+          <button class="card tile" data-go="themes">
+            <svg class="ti"><use href="#i-spark"/></svg>
+            <span class="tl">Desktop themes</span><b id="t-themes">…</b><span class="ts" id="t-themes-s"></span>
+            <svg class="go"><use href="#i-arrow"/></svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- GAMING -->
+      <section class="page" id="gaming">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Crosshair</h3><p>Sits in the middle of your screen. Works in borderless and windowed games.</p></div>
+            <button class="sw" id="x-on" aria-label="on/off"></button>
+          </div>
+          <div class="xh">
+            <div class="xh-prev" id="x-prev"><svg id="x-svg" viewBox="0 0 120 120"></svg></div>
+            <div class="xh-set">
+              <div class="xs-row"><span class="mo-l">Shape</span><div class="seg" id="x-shape"><button data-v="cross">Cross</button><button data-v="t">T</button><button data-v="x">X</button><button data-v="circle">Circle</button><button data-v="dot">Dot</button></div></div>
+              <div class="xs-row"><span class="mo-l">Color</span><div class="swatches" id="x-colors"></div><input type="color" id="x-color" title="Any color"></div>
+              <div class="xs-row"><span class="mo-l">Size</span><input type="range" class="rng" id="x-size" min="1" max="40" step="1"><b class="rv" id="x-size-v"></b></div>
+              <div class="xs-row"><span class="mo-l">Thickness</span><input type="range" class="rng" id="x-thick" min="1" max="8" step="0.5"><b class="rv" id="x-thick-v"></b></div>
+              <div class="xs-row"><span class="mo-l">Gap</span><input type="range" class="rng" id="x-gap" min="0" max="20" step="1"><b class="rv" id="x-gap-v"></b></div>
+              <div class="xs-row"><span class="mo-l">Opacity</span><input type="range" class="rng" id="x-op" min="0.1" max="1" step="0.05"><b class="rv" id="x-op-v"></b></div>
+              <div class="xs-row"><span class="mo-l">Center dot</span><button class="sw" id="x-dot" aria-label="on/off"></button><span class="mo-l sp">Outline</span><button class="sw" id="x-outline" aria-label="on/off"></button></div>
+              <div class="xs-row"><span class="mo-l">Hotkey</span><button class="keycap" id="x-key" title="Click, then press the new key. Backspace = no key."></button><span class="hint">turns it on and off in game</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Ping</h3><p>How fast servers answer, measured every 2 seconds</p></div>
+            <form class="add" id="p-add"><input class="txt" id="p-host" placeholder="Add a server, like 1.1.1.1" spellcheck="false" autocomplete="off"><button class="btn" type="submit"><svg><use href="#i-plus"/></svg>Add</button></form>
+          </div>
+          <div class="list" id="p-list"></div>
+        </div>
+      </section>
+
+      <!-- SOUND -->
+      <section class="page" id="sound">
+        <div class="snd-top">
+          <div class="card np" id="np">
+            <div class="np-art" id="np-art"><svg><use href="#i-music"/></svg></div>
+            <div class="np-main">
+              <span class="np-app" id="np-app">Now playing</span>
+              <b class="np-title raw" id="np-title"></b>
+              <span class="np-artist raw" id="np-artist"></span>
+              <div class="np-bar" id="np-bar"><i id="np-fill"></i></div>
+              <div class="np-row"><span id="np-pos"></span>
+                <div class="np-btns"><button class="icon-btn" id="np-prev" title="Previous"><svg><use href="#i-prev"/></svg></button><button class="icon-btn np-play" id="np-toggle" title="Play / pause"><svg><use href="#i-play"/></svg></button><button class="icon-btn" id="np-next" title="Next"><svg><use href="#i-next"/></svg></button></div>
+                <span id="np-len"></span></div>
+            </div>
+          </div>
+          <div class="card mix">
+            <div class="card-head"><div><h3>Volume</h3><p class="raw" id="v-dev"></p></div></div>
+            <div class="list" id="v-list"><div class="empty"><span class="spin"></span>Loading …</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIPS -->
+      <section class="page" id="clips">
+        <div class="card clipbar">
+          <button class="sw" id="c-on" aria-label="Clipping on/off"></button>
+          <div class="cb-state"><b id="c-title">Clipping is off</b><span id="c-sub">Switch it on to keep the last seconds of your screen.</span></div>
+        </div>
+        <div class="modes">
+          <div class="card mode" id="m-clip">
+            <div class="mo-top"><svg class="mo-ic"><use href="#i-film"/></svg><div class="cb-state"><b><span>Clip</span> <em id="c-lentext"></em></b><span id="c-clipsub">Saves what just happened</span></div></div>
+            <div class="mo-row"><span class="mo-l">Length</span>
+              <input id="c-len" spellcheck="false" autocomplete="off" title="Type a length, like 45, 90s, 2 min or 1:30">
+              <div class="seg" id="c-quick"><button data-s="30">30 s</button><button data-s="60">1 min</button><button data-s="120">2 min</button></div>
+            </div>
+            <div class="mo-row"><span class="mo-l">Hotkey</span><button class="keycap" data-key="hotkey" title="Click, then press the new key. Backspace = no key.">F9</button>
+              <button class="btn chrome" id="c-save" disabled><svg><use href="#i-film"/></svg><span>Save clip</span></button></div>
+          </div>
+          <div class="card mode" id="m-rec">
+            <div class="mo-top"><svg class="mo-ic"><use href="#i-rec"/></svg><div class="cb-state"><b><span>Long recording</span> <em id="c-rectime"></em></b><span id="c-recsub">Records until you stop it</span></div></div>
+            <div class="mo-row last"><span class="mo-l">Hotkey</span><button class="keycap" data-key="rec_hotkey" title="Click, then press the new key. Backspace = no key.">F10</button>
+              <button class="btn" id="c-rec"><svg><use href="#i-rec"/></svg><span>Start recording</span></button></div>
+          </div>
+        </div>
+        <div class="clip-head"><div class="seg" id="c-filter"><button data-f="" class="on">All</button><button data-f="Clip">Clips</button><button data-f="Recording">Recordings</button></div><span id="c-count"></span><button class="lnk" id="c-folder">Open folder<svg><use href="#i-folder"/></svg></button></div>
+        <div class="clip-grid" id="c-grid"><div class="empty"><span class="spin"></span>Loading …</div></div>
+      </section>
+
+      <!-- STORAGE -->
+      <section class="page" id="storage">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Clean up</h3><p>Everything goes to the Recycle Bin, so you can always get it back.</p></div>
+          </div>
+          <div class="list" id="clean-list"><div class="empty"><span class="spin"></span>Looking for junk …</div></div>
+          <div class="card-foot">
+            <span>Selected <b id="sel">0 GB</b></span>
+            <button class="btn chrome" id="clean-btn" disabled><svg><use href="#i-trash"/></svg>Move to Recycle Bin</button>
+          </div>
+        </div>
+        <div class="card" id="dl">
+          <div class="card-head">
+            <div><h3>Downloads</h3><p>Sorts loose files into folders by type. Unknown files stay where they are.</p></div>
+            <div class="u-btns"><button class="icon-btn" id="dl-open" title="Open folder"><svg><use href="#i-folder"/></svg></button><button class="btn" id="dl-undo" hidden><svg><use href="#i-undo"/></svg>Undo</button><button class="btn chrome" id="dl-sort"><svg><use href="#i-sort"/></svg>Sort now</button></div>
+          </div>
+          <div class="dl-cats" id="dl-cats"></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Sort automatically</div><div class="sub">Every 10 minutes. Files that are still downloading are left alone.</div></div><button class="sw" id="dl-auto" aria-label="on/off"></button></div>
+          </div>
+          <div id="dl-old"></div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Biggest folders</h3><p>What takes up the most space on C:</p></div>
+            <button class="btn" id="scan-btn"><svg><use href="#i-scan"/></svg>Scan</button>
+          </div>
+          <div class="list" id="folder-list"><div class="empty">Hit “Scan”. Takes about a minute.</div></div>
+        </div>
+      </section>
+
+      <!-- STARTUP APPS -->
+      <section class="page" id="autostart">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Starts with Windows</h3><p>Turning something off doesn't delete it, same as in Task Manager.</p></div>
+            <div class="counts" id="auto-counts"></div>
+          </div>
+          <div class="list" id="auto-list"><div class="empty"><span class="spin"></span>Loading …</div></div>
+        </div>
+      </section>
+
+      <!-- THEMES -->
+      <section class="page" id="themes">
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Your desktop looks</h3><p>Switch any of them on or off. Nothing gets deleted.</p></div>
+            <div class="counts" id="theme-counts"></div>
+          </div>
+          <div class="list" id="theme-grid"><div class="empty"><span class="spin"></span>Loading …</div></div>
+        </div>
+      </section>
+
+      <!-- NOTES -->
+      <section class="page" id="notes">
+        <div class="card clipbar notes-bar">
+          <button class="btn chrome" id="n-new"><svg><use href="#i-plus"/></svg>New note</button>
+          <div class="cb-state"><b>Click-through</b><span>Notes stay visible, but the mouse goes to the game below</span></div>
+          <button class="keycap" id="n-key" title="Click, then press the new key. Backspace = no key."></button>
+          <button class="sw" id="n-ghost" aria-label="on/off"></button>
+        </div>
+        <div class="note-grid" id="n-grid"></div>
+      </section>
+
+      <!-- TO-DOS -->
+      <section class="page" id="todos">
+        <form class="card td-add" id="td-add">
+          <span class="td-plus"><svg><use href="#i-plus"/></svg></span>
+          <input class="td-input" id="td-text" maxlength="300" placeholder="Add a to-do …" spellcheck="false" autocomplete="off">
+          <div class="td-quick" id="td-quick"><button type="button" data-d="0">Today</button><button type="button" data-d="1">Tomorrow</button><label class="td-pick" title="Pick a day"><svg><use href="#i-cal"/></svg><span id="td-pick-l"></span><input type="date" id="td-due"></label></div>
+          <button class="btn chrome" type="submit">Add</button>
+        </form>
+        <div class="td-sum" id="td-sum"></div>
+        <div class="td-groups" id="td-list"></div>
+        <div class="card td-donecard" id="td-donecard" hidden>
+          <div class="td-donehead"><button class="td-toggle" id="td-toggle"><svg><use href="#i-right"/></svg><b>Done</b><span id="td-donen"></span></button><button class="btn ghost" id="td-clear">Delete done</button></div>
+          <div class="td-rows" id="td-done" hidden></div>
+        </div>
+      </section>
+
+      <!-- CALENDAR -->
+      <section class="page" id="calendar">
+        <div class="cal-wrap">
+          <div class="card cal-main">
+            <div class="cal-head">
+              <div class="cal-hl"><div class="cal-title"><b id="cal-month"></b><span id="cal-year"></span></div><span class="cal-sync" id="cal-sync" hidden><svg><use href="#i-cloud"/></svg><span></span></span></div>
+              <div class="cal-seg" id="cal-seg"><button data-v="day">Day</button><button data-v="week">Week</button><button data-v="month">Month</button><button data-v="year">Year</button></div>
+              <div class="cal-nav"><button class="icon-btn" id="cal-add" title="New event"><svg><use href="#i-plus"/></svg></button><button class="btn ghost" id="cal-today">Today</button><button class="icon-btn" id="cal-prev" title="Previous"><svg><use href="#i-left"/></svg></button><button class="icon-btn" id="cal-next" title="Next"><svg><use href="#i-right"/></svg></button></div>
+            </div>
+            <div class="cal-wd" id="cal-wd"></div>
+            <div class="cal-grid" id="cal-grid"></div>
+            <div class="tg" id="cal-tg" hidden></div>
+            <div class="yr" id="cal-yr" hidden></div>
+          </div>
+          <div class="card cal-day">
+            <div id="cd-dayv">
+              <div class="cd-head">
+                <div class="cd-date"><span id="cd-wd"></span><b id="cd-day"></b></div>
+                <button class="btn chrome" id="cd-new"><svg><use href="#i-plus"/></svg>Event</button>
+              </div>
+              <div class="cd-list" id="cd-list"></div>
+            </div>
+            <div class="ci" id="cd-info" hidden></div>
+            <form class="cd-form" id="cd-form" hidden>
+              <div class="cd-fhead" id="ce-head"></div>
+              <input class="txt cd-title" id="ce-title" maxlength="200" placeholder="Title" spellcheck="false" autocomplete="off">
+              <label class="cd-field"><svg><use href="#i-pin"/></svg><input class="txt" id="ce-loc" maxlength="300" placeholder="Location" spellcheck="false" autocomplete="off"></label>
+              <div class="cd-row"><label class="txt cd-dfield"><svg><use href="#i-cal"/></svg><span id="ce-date-l"></span><input type="date" id="ce-date"></label><button type="button" class="cd-allday" id="ce-allday"><i></i>All day</button></div>
+              <div class="cd-row" id="ce-times"><select class="sel" id="ce-time"></select><span class="cd-dash">–</span><select class="sel" id="ce-end"></select></div>
+              <label class="cd-field"><svg><use href="#i-bell"/></svg><select class="sel" id="ce-remind"></select></label>
+              <label class="cd-field" id="ce-calrow"><svg><use href="#i-cloud"/></svg><select class="sel" id="ce-cal"></select></label>
+              <div class="cd-colors" id="ce-colors"></div>
+              <label class="cd-field"><svg><use href="#i-link"/></svg><input class="txt" id="ce-url" maxlength="1000" placeholder="URL" spellcheck="false" autocomplete="off"></label>
+              <textarea class="txt cd-notes" id="ce-notes" maxlength="10000" placeholder="Notes, for example the topics for a test"></textarea>
+              <div class="cd-btns"><button type="button" class="icon-btn" id="ce-del" title="Delete"><svg><use href="#i-trash"/></svg></button><button type="button" class="btn" id="ce-cancel">Cancel</button><button class="btn chrome" type="submit" id="ce-save">Save</button></div>
+            </form>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Reminders</h3><p>A small card pops up at the bottom right, also when the app is in the background</p></div></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Reminders</div><div class="sub">For events and to-dos with a bell</div></div><button class="sw" id="cs-rem" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Default for new events</div><div class="sub">You can change it for every event</div></div><select class="sel" id="cs-def"></select></div>
+          </div>
+        </div>
+        <div class="card" id="cs-apple">
+          <div class="card-head"><div><h3>Apple Calendar</h3><p>Events from your iPhone here, and events from here on your iPhone</p></div><span class="chip" id="ca-chip" hidden><i></i><span></span></span></div>
+          <div class="list" id="ca-off">
+            <div class="ca-steps">
+              <div><b>1</b><span><span>Create an app-specific password named "PC Dashboard":</span> <u class="link" id="ca-link">account.apple.com</u> <span>→ Sign-In and Security → App-Specific Passwords → + (two-factor authentication has to be on)</span></span></div>
+              <div><b>2</b><span>Enter your Apple ID and that password here. Windows stores it encrypted, only for your Windows account.</span></div>
+            </div>
+            <form class="ca-form" id="ca-form">
+              <input class="txt" id="ca-user" type="email" placeholder="Apple ID (email)" spellcheck="false" autocomplete="off">
+              <input class="txt" id="ca-pass" type="password" placeholder="App-specific password" spellcheck="false" autocomplete="off">
+              <button class="btn chrome" type="submit" id="ca-go">Connect</button>
+            </form>
+          </div>
+          <div class="list" id="ca-on" hidden>
+            <div id="ca-cals"></div>
+            <div class="row set"><div class="main"><div class="name">New events go to</div><div class="sub">When you make an event here</div></div><select class="sel" id="ca-target"></select></div>
+            <div class="row set"><div class="main"><div class="name raw" id="ca-user-l"></div><div class="sub" id="ca-last"></div></div><button class="btn" id="ca-sync"><svg><use href="#i-repeat"/></svg>Sync now</button><button class="btn ghost" id="ca-off-btn">Disconnect</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- AIRPLAY -->
+      <section class="page" id="airplay">
+        <div class="card clipbar">
+          <div class="cb-state"><b id="a-title">AirPlay is off</b><span id="a-sub"></span></div>
+          <button class="sw" id="a-on" aria-label="on/off"></button>
+        </div>
+        <div class="card ap-stage" id="a-stage">
+          <div class="ap-icon"><i></i><i></i><svg><use href="#i-airplay"/></svg></div>
+          <div class="ap-name" id="a-big">PC Dashboard</div>
+          <div class="ap-pin" id="a-pin-box" hidden><span>Enter this code on your iPad</span><b id="a-code"></b></div>
+          <ol class="ap-how">
+            <li>Open Control Center on your iPad or iPhone</li>
+            <li>Tap Screen Mirroring</li>
+            <li>Pick this PC from the list</li>
+          </ol>
+        </div>
+        <div class="card">
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Name of this PC</div><div class="sub">What your iPad shows in the list</div></div><input class="txt" id="a-name" maxlength="30" spellcheck="false" autocomplete="off"></div>
+            <div class="row set"><div class="main"><div class="name">Picture quality</div><div class="sub" id="a-q-sub">The size your iPad is asked to send. Takes effect when you connect again</div></div><select class="sel" id="a-q"><option value="2160">Maximum · 4K</option><option value="1440">High · 1440p</option><option value="1080">Standard · 1080p</option></select></div>
+            <div class="row set"><div class="main"><div class="name">Ask for a code</div><div class="sub">A new device has to enter a 4-digit code once, so nobody else in the Wi-Fi can mirror to this PC</div></div><button class="sw" id="a-pin" aria-label="on/off"></button></div>
+            <div class="row set" id="a-paired-row"><div class="main"><div class="name">Paired devices</div><div class="sub" id="a-paired"></div></div><button class="btn" id="a-forget">Forget all</button></div>
+            <div class="row set"><div class="main"><div class="name">Same Wi-Fi</div><div class="sub">The iPad and this PC have to be in the same network</div></div></div>
+            <div class="row set"><div class="main"><div class="name">Windows Firewall</div><div class="sub">Allow the app when Windows asks the first time, otherwise the iPad can't find it</div></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="custom">
+        <div class="card">
+          <div class="card-head"><div><h3>Appearance</h3><p>Pick a look for the dashboard</p></div></div>
+          <div class="look-grid" id="look-grid"></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Your name</div><div class="sub">Shown at the top left</div></div><input class="txt" id="s-name" maxlength="20" spellcheck="false" autocomplete="off"></div>
+            <div class="row set" id="lk-own" hidden><div class="main"><div class="name">Your picture</div><div class="sub">Any picture from your PC. A copy is kept in the app.</div></div><button class="btn" id="lk-pick"><span>Choose picture</span></button></div>
+            <div class="row set"><div class="main"><div class="name">Animations</div><div class="sub">Snow, rain, fog and lights</div></div><button class="sw" data-set="fx" aria-label="on/off"></button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h3>Desktop widgets</h3><p>A clock and your PC values right on the wallpaper, below all windows</p></div>
+            <div class="u-btns"><button class="btn" id="w-move" disabled><span>Move widgets</span></button></div>
+          </div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Clock</div><div class="sub">Time and date</div></div><button class="sw" id="w-clock" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">PC values</div><div class="sub">Processor, graphics card and memory, live</div></div><button class="sw" id="w-pc" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Show seconds</div><div class="sub">On the clock</div></div><button class="sw" id="w-seconds" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Dark card behind them</div><div class="sub">Easier to read on a bright wallpaper</div></div><button class="sw" id="w-card" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Size</div><div class="sub">How big the widgets are</div></div><div class="seg" id="w-size"><button data-v="0">Small</button><button data-v="1">Normal</button><button data-v="2">Large</button></div></div>
+          </div>
+        </div>
+        <div class="card" id="bar-card">
+          <div class="card-head">
+            <div><h3>Top bar &amp; tiling</h3><p>YASB puts a bar at the top of your screen. GlazeWM puts your windows side by side by itself.</p></div>
+            <div class="u-btns"><button class="btn" id="bar-refresh"><span>Refresh</span></button></div>
+          </div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">YASB <span class="chip" id="yasb-chip"><i></i><span>…</span></span></div><div class="sub">The bar at the top</div></div><div class="u-btns"><button class="btn" id="yasb-install" hidden><span>Install</span></button><button class="btn" id="yasb-run" hidden><span>Start</span></button><button class="btn" id="yasb-remove" hidden><span>Uninstall</span></button></div></div>
+            <div class="row set"><div class="main"><div class="name">GlazeWM <span class="chip" id="glaze-chip"><i></i><span>…</span></span></div><div class="sub">Windows side by side. Alt + arrow keys move between them.</div></div><div class="u-btns"><button class="btn" id="glaze-install" hidden><span>Install</span></button><button class="btn" id="glaze-run" hidden><span>Start</span></button><button class="btn" id="glaze-remove" hidden><span>Uninstall</span></button></div></div>
+          </div>
+          <div class="bar-sub"><span>Bar themes</span><em>Made by the YASB community. Click one to use it.</em></div>
+          <div class="yt-grid" id="yt-grid"><div class="yt-empty">Loading …</div></div>
+          <div class="bar-sub"><span>Tiling</span></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Space between windows</div><div class="sub">Also to the edges of the screen and to the bar</div></div><div class="seg" id="gz-space"><button data-v="0">None</button><button data-v="6">Small</button><button data-v="12">Normal</button><button data-v="20">Large</button></div></div>
+            <div class="row set"><div class="main"><div class="name">Border around the active window</div><div class="sub">So you see which window has focus</div></div><button class="sw" id="gz-border" aria-label="on/off"></button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Visible tabs</h3><p>You can also right-click a tab to hide it. Customize and Settings always stay.</p></div></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Gaming</div><div class="sub">Crosshair and ping</div></div><button class="sw" data-show="gaming" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Sound</div><div class="sub">Now playing and volume per app</div></div><button class="sw" data-show="sound" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Clips</div><div class="sub">Save and record your screen</div></div><button class="sw" data-show="clips" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Storage</div><div class="sub">Clean up and find big folders</div></div><button class="sw" data-show="storage" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Startup apps</div><div class="sub">What launches with Windows</div></div><button class="sw" data-show="autostart" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Themes</div><div class="sub">Desktop themes found on this PC</div></div><button class="sw" data-show="themes" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Notes</div><div class="sub">Sticky notes on top of everything</div></div><button class="sw" data-show="notes" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">AirPlay</div><div class="sub">Mirror your iPad to this PC</div></div><button class="sw" data-show="airplay" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">To-dos</div><div class="sub">Your list, with reminders</div></div><button class="sw" data-show="todos" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Calendar</div><div class="sub">Events, also with the Apple Calendar</div></div><button class="sw" data-show="calendar" aria-label="show/hide"></button></div>
+            <div class="row set"><div class="main"><div class="name">Jarvis</div><div class="sub">Voice assistant on the overview</div></div><button class="sw" data-show="jarvis" aria-label="show/hide"></button></div>
+          </div>
+        </div>
+      </section>
+      <section class="page" id="settings">
+        <div class="card">
+          <div class="card-head"><div><h3>General</h3><p>How the app behaves</p></div></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Language</div><div class="sub">Everything in the app, including the tray menu</div></div><div class="seg" id="s-lang"><button data-v="en">English</button><button data-v="de">Deutsch</button></div></div>
+            <div class="row set"><div class="main"><div class="name">Start with Windows</div><div class="sub">Opens by itself when you log in</div></div><button class="sw" id="s-auto" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Start in the background</div><div class="sub">At Windows start only the icon next to the clock appears</div></div><button class="sw" data-set="start_hidden" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Keep running when closed</div><div class="sub">Otherwise the X quits the app and stops clipping</div></div><button class="sw" data-set="tray" aria-label="on/off"></button></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Recording settings</h3><p>For clips and long recordings</p></div></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Microphone</div><div class="sub">Records your voice along with the PC sound</div></div><button class="sw" data-set="mic" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Sound when saved</div><div class="sub">Short tone, so you know it worked</div></div><button class="sw" data-set="sound" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Frames per second</div><div class="sub">60 is smoother, 30 makes smaller files</div></div><div class="seg" data-seg="fps"><button data-v="30">30</button><button data-v="60">60</button></div></div>
+            <div class="row set"><div class="main"><div class="name">Quality</div><div class="sub">Higher looks better but needs more space</div></div><div class="seg" data-seg="quality"><button data-v="0">Small</button><button data-v="1">Normal</button><button data-v="2">High</button></div></div>
+            <div class="row set"><div class="main"><div class="name">Save folder</div><div class="sub" id="s-folder"></div></div><button class="btn" id="s-folder-btn"><svg><use href="#i-folder"/></svg>Change</button></div>
+          </div>
+        </div>
+        <div class="card" id="hotkeys">
+          <div class="card-head"><div><h3>Hotkeys</h3><p>Every key of the app in one place. Click a key, then press the new one. Backspace = no key.</p></div></div>
+          <div class="list">
+            <div class="row set"><div class="main"><div class="name">Save clip</div><div class="sub">Clips</div></div><button class="keycap" data-key="hotkey"></button></div>
+            <div class="row set"><div class="main"><div class="name">Start / stop recording</div><div class="sub">Clips</div></div><button class="keycap" data-key="rec_hotkey"></button></div>
+            <div class="row set"><div class="main"><div class="name">Crosshair on / off</div><div class="sub">Gaming</div></div><button class="keycap" id="s-key-cross"></button></div>
+            <div class="row set"><div class="main"><div class="name">Notes click-through</div><div class="sub">Notes</div></div><button class="keycap" id="s-key-notes"></button></div>
+            <div class="row set"><div class="main"><div class="name">Talk to Jarvis</div><div class="sub">Hold it while you talk</div></div><button class="keycap" id="s-key-jarvis"></button></div>
+          </div>
+        </div>
+        <div class="card" id="upd">
+          <div class="card-head">
+            <div><h3>Updates</h3><p id="u-sub">Version</p></div>
+            <div class="u-btns"><button class="btn" id="u-check"><svg><use href="#i-scan"/></svg><span>Check</span></button><button class="btn chrome" id="u-go" hidden><svg><use href="#i-down"/></svg><span>Install</span></button></div>
+          </div>
+          <div class="u-bar" id="u-bar" hidden><i></i></div>
+          <div class="u-list" id="u-list"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="modal" id="modal">
+  <div class="dialog">
+    <h3 id="m-title"></h3>
+    <p id="m-text"></p>
+    <div class="m-list" id="m-list"></div>
+    <div class="m-btns"><button class="btn" id="m-no">Cancel</button><button class="btn chrome" id="m-yes">Yes, do it</button></div>
+  </div>
+</div>
+<div class="modal" id="player">
+  <div class="dialog wide">
+    <video id="p-video" controls playsinline></video>
+    <div class="ed" id="ed" hidden>
+      <div class="ed-tl" id="ed-tl"><div class="ed-strip" id="ed-strip"></div><div id="ed-segs"></div><i class="ed-head" id="ed-head"></i></div>
+      <div class="ed-bar">
+        <button class="icon-btn" id="ed-play" title="Play / pause (Space)"></button>
+        <span class="ed-time" id="ed-time"></span>
+        <button class="btn" id="ed-split" title="Cut at the white line (S)"><svg><use href="#i-split"/></svg><span>Split</span></button>
+        <button class="btn" id="ed-del" title="Selected part (Del)"><svg><use href="#i-trash"/></svg><span>Delete part</span></button>
+        <button class="btn" id="ed-mute" title="Selected part (M)"><svg><use href="#i-mute"/></svg><span>Mute part</span></button>
+        <button class="icon-btn" id="ed-undo" title="Undo (Ctrl + Z)"><svg><use href="#i-undo"/></svg></button>
+        <span class="ed-len" id="ed-len"></span>
+        <button class="btn" id="ed-cancel"><span>Cancel</span></button>
+        <button class="btn chrome" id="ed-save"><svg><use href="#i-check"/></svg><span>Save</span></button>
+      </div>
+    </div>
+    <div class="p-foot">
+      <div class="p-info"><b id="p-name"></b><span id="p-sub"></span></div>
+      <button class="btn" id="p-cut"><svg><use href="#i-cut"/></svg>Cut</button>
+      <button class="btn" id="p-copy"><svg><use href="#i-copy"/></svg>Copy</button>
+      <button class="btn" id="p-show"><svg><use href="#i-folder"/></svg>Show file</button>
+      <button class="btn" id="p-del"><svg><use href="#i-trash"/></svg>Delete</button>
+      <button class="icon-btn" id="p-close" title="Close"><svg><use href="#i-close"/></svg></button>
+    </div>
+  </div>
+</div>
+<div class="modal" id="keys">
+  <div class="dialog">
+    <h3>Set up Jarvis</h3>
+    <p>Saved only on this PC. Leave a field empty to keep the key you have.</p>
+    <div class="field" id="k-py" hidden><div class="f-top"><label>Python <span>needed for Jarvis</span></label><button class="lnk" data-url="https://www.python.org/downloads/">Download<svg><use href="#i-link"/></svg></button></div></div>
+    <div class="field">
+      <div class="f-top"><label for="k-groq">Groq <span>brain + ears</span></label><button class="lnk" data-url="https://console.groq.com/keys">Get a key<svg><use href="#i-link"/></svg></button></div>
+      <input id="k-groq" type="password" spellcheck="false" autocomplete="off" placeholder="gsk_…">
+    </div>
+    <div class="field">
+      <div class="f-top"><label for="k-eleven">ElevenLabs <span>voice</span></label><button class="lnk" data-url="https://elevenlabs.io/app/settings/api-keys">Get a key<svg><use href="#i-link"/></svg></button></div>
+      <input id="k-eleven" type="password" spellcheck="false" autocomplete="off" placeholder="sk_…">
+    </div>
+    <div class="field">
+      <div class="f-top"><label>Language</label></div>
+      <div class="seg" id="k-lang"><button data-v="en">English</button><button data-v="de">Deutsch</button></div>
+    </div>
+    <div class="field">
+      <div class="f-top"><label>Talk key <span>hold it to talk</span></label></div>
+      <button class="keycap" id="k-talk" title="Click, then press a key or a mouse button"></button>
+    </div>
+    <div class="m-btns"><button class="btn" id="k-no">Cancel</button><button class="btn chrome" id="k-yes">Save</button></div>
+  </div>
+</div>
+<div class="ctx" id="ctx"></div>
+<div class="toasts" id="toasts"></div>
+
+<script src="i18n.js"></script>
+<script src="look.js"></script>
+<script src="app.js"></script>
+<script src="xdraw.js"></script>
+<script src="features.js"></script>
+<script src="plan.js"></script>
+</body>
+</html>

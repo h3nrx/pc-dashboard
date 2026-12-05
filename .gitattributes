@@ -1,0 +1,2 @@
+# AirPlay pairing code from another project: keep it out of the language stats
+src-tauri/playfair/** linguist-vendored

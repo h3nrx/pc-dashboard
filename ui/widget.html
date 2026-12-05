@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Widget</title>
+<style>
+  :root { --k: 1; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; overflow: hidden; }
+  body { font: calc(14px * var(--k))/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #f4f6fa; -webkit-font-smoothing: antialiased; user-select: none; cursor: default; }
+  #box { display: inline-block; position: relative; padding: calc(14px * var(--k)) calc(20px * var(--k)); border-radius: calc(18px * var(--k)); text-shadow: 0 1px 12px rgba(0,0,0,.55), 0 0 2px rgba(0,0,0,.4); }
+  .card #box { background: linear-gradient(180deg, rgba(20,22,30,.58), rgba(10,11,16,.66)); border: 1px solid rgba(255,255,255,.12); text-shadow: none; }
+  /* moving mode */
+  .edit #box { outline: 1.5px dashed rgba(255,255,255,.7); outline-offset: -1px; background-color: rgba(10,12,18,.35); cursor: grab; }
+  .done { display: none; position: absolute; top: 6px; right: 6px; padding: 3px 10px; border: 0; border-radius: 8px; font: 600 12px "Segoe UI Variable Text", "Segoe UI", sans-serif; color: #111; background: #fff; cursor: pointer; text-shadow: none; }
+  .edit .done { display: block; }
+
+  /* clock */
+  .time { font: 300 calc(64px * var(--k))/1 "Segoe UI Variable Display", "Segoe UI", sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .time small { font-size: .42em; font-weight: 400; margin-left: .2em; opacity: .7; }
+  .date { margin-top: calc(6px * var(--k)); font-size: calc(15px * var(--k)); font-weight: 500; opacity: .85; white-space: nowrap; }
+
+  /* pc values */
+  .pc { width: calc(250px * var(--k)); display: flex; flex-direction: column; gap: calc(10px * var(--k)); }
+  .r { display: grid; grid-template-columns: 1fr auto; row-gap: calc(5px * var(--k)); }
+  .r b { font-size: calc(11.5px * var(--k)); font-weight: 600; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+  .r span { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .r span i { font-style: normal; font-weight: 400; opacity: .7; margin-right: .5em; }
+  .bar { grid-column: 1 / -1; height: calc(4px * var(--k)); border-radius: 4px; background: rgba(255,255,255,.16); overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,.25); }
+  .bar u { display: block; height: 100%; width: 0; border-radius: 4px; background: #fff; transition: width .6s ease; }
+  .r.hot .bar u { background: #ff9b7a; }
+</style>
+</head>
+<body>
+<div id="box" data-tauri-drag-region><div id="in" class="raw" data-tauri-drag-region></div><button class="done" id="done">Finish</button></div>
+<script src="i18n.js"></script>
+<script>
+  const T = window.__TAURI__, invoke = T.core.invoke;
+  const id = new URLSearchParams(location.search).get("id");
+  const $ = (s) => document.querySelector(s);
+  let st = null, timer = 0;
+
+  // the window is exactly as big as what it shows
+  let lastW = 0, lastH = 0;
+  function fit() {
+    const r = $("#box").getBoundingClientRect();
+    const w = Math.ceil(r.width) + 2, h = Math.ceil(r.height) + 2;
+    if (w === lastW && h === lastH) return;
+    lastW = w; lastH = h;
+    invoke("widget_fit", { w, h }).catch(() => {});
+  }
+
+  function clock() {
+    const d = new Date();
+    const time = d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit", second: st.seconds ? "2-digit" : undefined });
+    const m = time.match(/^(.*?)\s?([AP]M)$/i);
+    $("#in").innerHTML = `<div class="time" data-tauri-drag-region>${m ? `${m[1]}<small>${m[2]}</small>` : time}</div>` +
+      `<div class="date" data-tauri-drag-region>${d.toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long" })}</div>`;
+    fit();
+  }
+
+  const row = (name, pct, extra, hot) =>
+    `<div class="r${hot ? " hot" : ""}" data-tauri-drag-region><b data-tauri-drag-region>${name}</b><span data-tauri-drag-region>${extra ? `<i>${extra}</i>` : ""}${Math.round(pct)}%</span><div class="bar" data-tauri-drag-region><u style="width:${Math.max(0, Math.min(100, pct))}%"></u></div></div>`;
+  async function pc() {
+    let s;
+    try { s = await invoke("stats"); } catch { return; }
+    const gb = (b) => (b / 1073741824).toFixed(1);
+    let h = row("CPU", s.cpu, "", s.cpu > 90);
+    if (s.gpu != null) h += row("GPU", s.gpu, s.gpu_temp != null ? Math.round(s.gpu_temp) + "°C" : "", s.gpu_temp >= 83);
+    h += row("RAM", (s.ram_used / s.ram_total) * 100, `${gb(s.ram_used)} / ${gb(s.ram_total)} GB`, false);
+    $("#in").innerHTML = `<div class="pc" data-tauri-drag-region>${h}</div>`;
+    fit();
+  }
+
+  function show(s) {
+    st = s;
+    document.documentElement.style.setProperty("--k", [0.8, 1, 1.3][s.size] ?? 1);
+    document.body.classList.toggle("card", s.card);
+    document.body.classList.toggle("edit", s.edit);
+    clearInterval(timer);
+    if (id === "clock") { clock(); timer = setInterval(clock, 1000); }
+    else { pc(); timer = setInterval(pc, 2000); }
+    fit();
+  }
+  $("#done").textContent = tr("Finish");
+  $("#done").onclick = () => invoke("widgets_edit", { on: false });
+  T.event.listen("widgets", ({ payload }) => show(payload));
+  invoke("widgets_get").then(show);
+</script>
+</body>
+</html>

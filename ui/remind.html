@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Reminder</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: transparent; overflow: hidden; }
+  body { font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #eceef1; -webkit-font-smoothing: antialiased; user-select: none; cursor: default;
+    display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding: 6px; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .card { position: relative; height: 102px; flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 14px 14px 12px 16px; border-radius: 16px; overflow: hidden;
+    background: linear-gradient(180deg, rgba(36,37,43,.97), rgba(22,23,27,.97)); border: 1px solid rgba(232,234,238,.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.08); animation: in .45s cubic-bezier(.2,.8,.2,1) both; }
+  .card::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); box-shadow: 0 0 12px var(--c); }
+  .card.out { animation: out .3s ease forwards; }
+  @keyframes in { from { opacity: 0; transform: translateX(30px) scale(.98); } }
+  @keyframes out { to { opacity: 0; transform: translateX(30px); } }
+  .top { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+  .ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 11px; background: rgba(255,255,255,.07); color: #d3d6db; }
+  .ic svg { animation: ring 1.2s ease .3s 2; transform-origin: 50% 20%; }
+  @keyframes ring { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-5deg); } }
+  .txt { min-width: 0; }
+  .txt b { display: block; font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .txt span { display: block; margin-top: 1px; font-size: 12.5px; color: #8d9098; }
+  .btns { display: flex; gap: 6px; justify-content: flex-end; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; height: 28px; padding: 0 12px; border-radius: 9px; font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.07); color: #c4c7cd; transition: background .15s; }
+  button:hover { background: rgba(255,255,255,.13); color: #fff; }
+  button.ok { background: linear-gradient(180deg, #fafafc 0%, #c4c7cd 38%, #6a6d74 50%, #d6d9de 66%, #9a9da5 100%); color: #111114; }
+  .more { text-align: center; font-size: 12px; color: #8d9098; }
+</style>
+</head>
+<body>
+<svg style="display:none"><symbol id="bell" viewBox="0 0 24 24"><path d="M6.2 16.5V11a5.8 5.8 0 0 1 11.6 0v5.5l1.6 2H4.6z"/><path d="M10 20.8a2.1 2.1 0 0 0 4 0"/></symbol>
+<symbol id="todo" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><path d="m8.2 12.2 2.6 2.6 5-5.4"/></symbol></svg>
+<script>
+const T = window.__TAURI__;
+const COLORS = { silver: "#d3d6db", sky: "#7fb6f0", mint: "#7fd8a0", amber: "#e3c06a", rose: "#f08aa0", violet: "#b39af0" };
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let shown = new Set();
+
+// a soft two-note chime
+function chime() {
+  try {
+    const a = new AudioContext();
+    [[880, 0], [1318.5, 0.16]].forEach(([f, t]) => {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, a.currentTime + t);
+      g.gain.linearRampToValueAtTime(0.18, a.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + 0.9);
+      o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + 1);
+    });
+    setTimeout(() => a.close(), 1500);
+  } catch {}
+}
+
+async function load(fresh) {
+  const { de, items } = await T.core.invoke("remind_list");
+  const L = de ? { later: "10 Min später", ok: "OK", done: "Erledigt", more: (n) => `+ ${n} weitere` } : { later: "10 min later", ok: "OK", done: "Done", more: (n) => `+ ${n} more` };
+  const vis = items.slice(-4);
+  document.body.innerHTML = document.body.querySelector("svg").outerHTML + vis.map((r) => `
+    <div class="card" style="--c:${COLORS[r.color] || COLORS.silver}" data-k="${esc(r.key)}">
+      <div class="top"><div class="ic"><svg><use href="#${r.kind === "todo" ? "todo" : "bell"}"/></svg></div><div class="txt"><b>${esc(r.title)}</b><span>${esc(r.when)}</span></div></div>
+      <div class="btns"><button data-s="10">${L.later}</button><button class="ok" data-s="0">${r.kind === "todo" ? L.done : L.ok}</button></div>
+    </div>`).join("");
+  if (fresh && items.some((r) => !shown.has(r.key))) chime();
+  shown = new Set(items.map((r) => r.key));
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-s]");
+  if (!b) return;
+  const card = b.closest(".card");
+  card.classList.add("out");
+  setTimeout(() => T.core.invoke("remind_act", { key: card.dataset.k, snooze: +b.dataset.s }), 260);
+});
+T.event.listen("remind", (e) => load(e.payload));
+load(true);
+</script>
+</body>
+</html>

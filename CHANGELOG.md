@@ -1,0 +1,43 @@
+# Changelog
+
+Every version of PC Dashboard, newest first.
+
+## 1.0.0 - First release · 5 Dec 2026
+
+One calm window for everything on your Windows PC. A single `.exe`, no installer, no account.
+
+**What's inside**
+- **Overview**: CPU, memory, GPU and every drive live, with small graphs
+- **Gaming**: crosshair overlay (`Ctrl + Shift + X`) and ping with jitter and packet loss
+- **Clips**: save the last seconds with `F9`, long recordings with `F10`, on the graphics card, with a simple editor
+- **Sound**: what's playing, and a volume slider for every app
+- **Storage and startup**: find junk, the biggest folders, sort Downloads, choose what starts with Windows
+- **Notes, to-dos and calendar**: sticky notes, reminders, two-way sync with iCloud
+- **AirPlay**: mirror an iPad or iPhone to this PC, with sound, up to 4K
+- **Jarvis** (optional): a voice assistant on a key or mouse button
+- **Desktop widgets**, and a **top bar with tiling** through YASB and GlazeWM
+- Four looks or your own picture, English and German, updates right inside the app
+
+**Install**
+Download `PC-Dashboard.exe` below and start it. It isn't signed, so SmartScreen may ask once: **More info → Run anyway**. Coming from an older version? Close it, replace the `.exe`, start it again: your settings stay.
+
+<details><summary>Deutsch</summary>
+
+Ein ruhiges Fenster für alles auf deinem Windows-PC. Eine einzige `.exe`, kein Installer, kein Konto.
+
+**Was drin ist**
+- **Übersicht**: CPU, Arbeitsspeicher, GPU und alle Laufwerke live, mit kleinen Graphen
+- **Gaming**: Fadenkreuz (`Strg + Umschalt + X`) und Ping mit Jitter und Paketverlust
+- **Clips**: die letzten Sekunden mit `F9` speichern, lange Aufnahmen mit `F10`, über die Grafikkarte, mit einfachem Editor
+- **Sound**: was gerade läuft, und ein Lautstärkeregler für jede App
+- **Speicher und Autostart**: Datenmüll finden, die größten Ordner, Downloads sortieren, Autostart wählen
+- **Notizen, To-dos und Kalender**: Haftnotizen, Erinnerungen, Abgleich mit iCloud in beide Richtungen
+- **AirPlay**: iPad oder iPhone auf den PC spiegeln, mit Ton, bis 4K
+- **Jarvis** (optional): Sprachassistent auf einer Taste oder Maustaste
+- **Desktop-Widgets** und eine **Leiste mit Tiling** über YASB und GlazeWM
+- Vier Looks oder ein eigenes Bild, Englisch und Deutsch, Updates direkt in der App
+
+**Installieren**
+Lade unten `PC-Dashboard.exe` herunter und starte sie. Sie ist nicht signiert, SmartScreen fragt deshalb einmal: **Weitere Informationen → Trotzdem ausführen**. Du hast eine ältere Version? Schließen, `.exe` ersetzen, neu starten: deine Einstellungen bleiben.
+
+</details>
