@@ -2,6 +2,18 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.3 - Settings scroll again · 5 Dec 2026
+
+**Fixed**
+- The Settings tab can be scrolled again. Since 1.0.2 it was stuck, so Updates at the bottom was out of reach.
+
+<details><summary>Deutsch</summary>
+
+**Behoben**
+- Der Tab Einstellungen lässt sich wieder scrollen. Seit 1.0.2 hing er fest, sodass Updates ganz unten nicht erreichbar war.
+
+</details>
+
 ## 1.0.2 - Deck · 5 Dec 2026
 
 **Deck: an old phone or tablet as a remote**

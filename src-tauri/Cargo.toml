@@ -1,6 +1,6 @@
 [package]
 name = "pc-dashboard"
-version = "1.0.2"
+version = "1.0.3"
 edition = "2021"
 description = "PC Dashboard - clean up, startup apps, screen clips"
 
