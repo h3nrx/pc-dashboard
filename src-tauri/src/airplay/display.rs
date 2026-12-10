@@ -1,17 +1,20 @@
-// Shows the mirrored picture: ffmpeg decodes the H.264 stream to raw pixels, a plain Win32 window
-// draws them, borderless inside, always in the right shape. A small bar shows while the mouse moves:
+// Shows the mirrored picture: ffmpeg decodes the stream to raw pixels, a plain Win32 window
+// shows them (screen.rs draws), borderless inside, always in the right shape. A small bar shows while the mouse moves:
 // fullscreen (also F11 / double-click), always on top, disconnect.
-use super::mirror::Sink;
+use super::mirror::{Codec, Sink};
+use super::screen::{Bar, Frame, Screen};
 use crate::NO_WINDOW;
-use std::io::{Read, Write};
+use std::cell::RefCell;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering::SeqCst};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Graphics::Dxgi::Common::*;
 use windows::Win32::Graphics::Gdi::*;
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{VK_ESCAPE, VK_F11};
@@ -21,9 +24,6 @@ const WM_FRAME: u32 = WM_APP + 1;
 const WM_SHAPE: u32 = WM_APP + 2;
 const WM_QUIET_CLOSE: u32 = WM_APP + 3; // the session ended by itself: just close
 const BAR_TIMER: usize = 1;
-
-/// the newest decoded picture
-struct Frame { px: Vec<u8>, w: u32, h: u32 }
 
 /// everything the window needs; only one mirror window exists at a time
 struct Win {
@@ -45,7 +45,27 @@ fn de() -> bool { crate::clips::german() }
 struct Decoder { child: Child, stdin: ChildStdin }
 impl Drop for Decoder { fn drop(&mut self) { let _ = self.child.kill(); let _ = self.child.wait(); } }
 
-pub struct Player { size: (u32, u32), dec: Option<Decoder>, frame: Arc<Mutex<Frame>> }
+pub struct Player { size: (u32, u32), codec: Codec, params: Vec<u8>, dec: Option<Decoder>, frame: Arc<Mutex<Frame>>, on_frame: fn() }
+
+/// what ffmpeg says about the stream: "Stream #0:0: Video: h264 (High), yuv420p(tv, bt709, progressive), 2880x2160, 25 fps"
+/// -> real size and how its colours are meant (without a word about it: BT.709, like every Apple device)
+fn stream_info(line: &str) -> Option<(u32, u32, DXGI_COLOR_SPACE_TYPE)> {
+    let v = line.split_once("Video: ")?.1;
+    let (w, h) = v.split([' ', ',']).find_map(|x| {
+        let (w, h) = x.split_once('x')?;
+        Some((w.parse::<u32>().ok().filter(|n| *n >= 16)?, h.parse::<u32>().ok()?))
+    })?;
+    let colour = v.split_once("yuv").and_then(|x| x.1.split_once('(')).and_then(|x| x.1.split_once(')')).map_or("", |x| x.0);
+    let full = v.contains("yuvj") || colour.split(", ").any(|x| x == "pc");
+    let sd = colour.split(", ").any(|x| x.starts_with("smpte170m") || x.starts_with("bt470bg"));
+    Some((w, h, match (full, sd) {
+        (true, true) => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P601,
+        (true, false) => DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709,
+        (false, true) => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P601,
+        (false, false) => DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709,
+    }))
+}
+fn tell_window() { if let Some(h) = hwnd() { unsafe { let _ = PostMessageW(Some(h), WM_FRAME, WPARAM(0), LPARAM(0)); } } }
 
 impl Player {
     pub fn new(device: String, stop: Arc<AtomicBool>, on_top: bool) -> Player {
@@ -55,53 +75,71 @@ impl Player {
             let t = Instant::now();
             while hwnd().is_some() && t.elapsed() < Duration::from_secs(2) { thread::sleep(Duration::from_millis(20)); }
         }
-        let frame = Arc::new(Mutex::new(Frame { px: vec![], w: 0, h: 0 }));
+        let frame = Arc::new(Mutex::new(Frame::default()));
         let title = format!("AirPlay · {device}");
         *WIN.lock().unwrap_or_else(|e| e.into_inner()) = Some(Win {
             frame: frame.clone(), stop, on_top, full: None, bar_until: Instant::now(), hover: -1, title, shape: (0, 0),
         });
         thread::spawn(window_thread);
-        Player { size: (0, 0), dec: None, frame }
+        Player::silent(frame, tell_window)
     }
+    /// only the decoder, no window
+    fn silent(frame: Arc<Mutex<Frame>>, on_frame: fn()) -> Player { Player { size: (0, 0), codec: Codec::H264, params: vec![], dec: None, frame, on_frame } }
     fn start_decoder(&mut self) {
         self.dec = None;
-        let (w, h) = self.size;
+        // the pixels come out as they were sent (no scaling, no colour conversion): the graphics card does that better.
+        // low_delay + slice threads: every picture comes out as soon as it is decoded, not a few frames later,
+        // and several cores can still work on one picture.
+        // Don't add -fflags nobuffer or -fps_mode passthrough: with a raw stream they swallow the pictures entirely.
         let Ok(mut child) = Command::new(crate::clips::ffmpeg()).creation_flags(NO_WINDOW)
-            .args(["-hide_banner", "-loglevel", "error", "-flags", "low_delay", "-probesize", "32", "-analyzeduration", "0",
-                   "-f", "h264", "-i", "pipe:0", "-vf"])
-            .arg(format!("scale={w}:{h}:flags=lanczos+accurate_rnd+full_chroma_int+full_chroma_inp,format=bgra"))
-            .args(["-f", "rawvideo", "-pix_fmt", "bgra", "pipe:1"])
-            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return };
-        let (Some(stdin), Some(mut out)) = (child.stdin.take(), child.stdout.take()) else { return };
-        let frame = self.frame.clone();
+            .args(["-hide_banner", "-nostats", "-loglevel", "info", "-flags", "low_delay", "-probesize", "32", "-analyzeduration", "0", "-thread_type", "slice",
+                   "-f", if self.codec == Codec::H265 { "hevc" } else { "h264" }, "-i", "pipe:0",
+                   "-f", "rawvideo", "-pix_fmt", "nv12", "pipe:1"])
+            .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() else { return };
+        let (Some(stdin), Some(mut out), Some(err)) = (child.stdin.take(), child.stdout.take(), child.stderr.take()) else { return };
+        let (tx, rx) = mpsc::channel();
         thread::spawn(move || {
-            let mut buf = vec![0u8; (w * h * 4) as usize];
+            for l in BufReader::new(err).lines().map_while(Result::ok) { if let Some(i) = stream_info(&l) { let _ = tx.send(i); } }
+        });
+        let (frame, on_frame) = (self.frame.clone(), self.on_frame);
+        thread::spawn(move || {
+            let Ok((w, h, space)) = rx.recv() else { return };
+            let (w, h) = (w & !1, h & !1);
+            let mut buf = vec![0u8; (w * h * 3 / 2) as usize];
             while out.read_exact(&mut buf).is_ok() {
                 {
                     let mut f = frame.lock().unwrap_or_else(|e| e.into_inner());
-                    if (f.w, f.h) != (w, h) { f.w = w; f.h = h; f.px = vec![0; buf.len()]; }
+                    if f.px.len() != buf.len() { f.px = vec![0; buf.len()]; }
+                    (f.w, f.h, f.space) = (w, h, space);
+                    f.no += 1;
                     std::mem::swap(&mut f.px, &mut buf);
                 }
-                if let Some(h) = hwnd() { unsafe { let _ = PostMessageW(Some(h), WM_FRAME, WPARAM(0), LPARAM(0)); } }
+                on_frame();
             }
         });
         self.dec = Some(Decoder { child, stdin });
     }
 }
 impl Sink for Player {
-    fn format(&mut self, w: u32, h: u32) {
-        // even sizes, a sane range; a new size means the iPad was turned
-        let (w, h) = (w.clamp(16, 4096) & !1, h.clamp(16, 4096) & !1);
+    fn format(&mut self, w: u32, h: u32, codec: Codec, params: &[u8]) {
+        // another stream (the iPad was turned, or something else changed): a new decoder
+        if codec != self.codec || params != self.params {
+            self.codec = codec;
+            self.params = params.to_vec();
+            self.dec = None; // starts again with the next key frame
+        }
+        let (w, h) = (w.clamp(16, 4096), h.clamp(16, 4096));
         if (w, h) == self.size { return; }
         self.size = (w, h);
         with(|x| x.shape = (w, h));
-        self.start_decoder();
         if let Some(hw) = hwnd() { unsafe { let _ = PostMessageW(Some(hw), WM_SHAPE, WPARAM(w as usize), LPARAM(h as isize)); } }
     }
-    fn frame(&mut self, b: &[u8]) {
-        if self.size == (0, 0) { self.size = (1920, 1080); self.start_decoder(); }
-        let bad = match self.dec.as_mut() { Some(d) => d.stdin.write_all(b).is_err(), None => true };
-        if bad { self.dec = None; }
+    fn frame(&mut self, b: &[u8], key: bool) {
+        if self.dec.is_none() && key { self.start_decoder(); }
+        let Some(d) = self.dec.as_mut() else { return };
+        // the end mark lets the decoder show this frame now instead of when the next one arrives
+        let end: &[u8] = if self.codec == Codec::H265 { &[0, 0, 0, 1, 0x46, 1, 0x50] } else { &[0, 0, 0, 1, 9, 0xF0] };
+        if d.stdin.write_all(b).and_then(|_| d.stdin.write_all(end)).is_err() { self.dec = None; }
     }
 }
 impl Drop for Player {
@@ -145,6 +183,7 @@ fn window_thread() {
             let _ = TranslateMessage(&msg);
             DispatchMessageW(&msg);
         }
+        SCREEN.with_borrow_mut(|s| *s = None);
         HWND_NOW.store(0, SeqCst);
     }
 }
@@ -172,70 +211,30 @@ fn labels(full: bool, top: bool) -> [String; 3] {
     ]
 }
 
+thread_local!(static SCREEN: RefCell<Option<Screen>> = const { RefCell::new(None) }); // belongs to the window's thread
+
 unsafe fn paint(h: HWND) {
-    let mut ps = PAINTSTRUCT::default();
-    let dc = BeginPaint(h, &mut ps);
+    let _ = ValidateRect(Some(h), None);
     let mut rc = RECT::default();
     let _ = GetClientRect(h, &mut rc);
-    let (cw, ch) = (rc.right.max(1), rc.bottom.max(1));
-    // draw off-screen first, so the bar never flickers
-    let mem = CreateCompatibleDC(Some(dc));
-    let bmp = CreateCompatibleBitmap(dc, cw, ch);
-    let old = SelectObject(mem, bmp.into());
-    FillRect(mem, &rc, HBRUSH(GetStockObject(BLACK_BRUSH).0));
-    let (frame, show_bar, full, top, hover) = with(|w| (w.frame.clone(), Instant::now() < w.bar_until, w.full.is_some(), w.on_top, w.hover)).unwrap_or((Arc::new(Mutex::new(Frame { px: vec![], w: 0, h: 0 })), false, false, false, -1));
-    {
-        let f = frame.lock().unwrap_or_else(|e| e.into_inner());
-        if f.w > 0 && f.px.len() == (f.w * f.h * 4) as usize {
-            let d = fit(cw, ch, f.w, f.h);
-            let mut bi = BITMAPINFO::default();
-            bi.bmiHeader = BITMAPINFOHEADER { biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: f.w as i32, biHeight: -(f.h as i32), biPlanes: 1, biBitCount: 32, biCompression: BI_RGB.0, ..Default::default() };
-            SetStretchBltMode(mem, HALFTONE);
-            let _ = SetBrushOrgEx(mem, 0, 0, None);
-            StretchDIBits(mem, d.left, d.top, d.right - d.left, d.bottom - d.top, 0, 0, f.w as i32, f.h as i32,
-                Some(f.px.as_ptr() as _), &bi, DIB_RGB_COLORS, SRCCOPY);
-        } else {
-            // waiting for the first picture
-            SetBkMode(mem, TRANSPARENT);
-            SetTextColor(mem, COLORREF(0x00A0A0A0));
-            let font = CreateFontW(22, 0, 0, 0, 500, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI"));
-            let of = SelectObject(mem, font.into());
-            let mut t: Vec<u16> = (if de() { "Verbindet …" } else { "Connecting …" }).encode_utf16().collect();
-            let mut r = rc;
-            DrawTextW(mem, &mut t, &mut r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-            SelectObject(mem, of);
-            let _ = DeleteObject(font.into());
+    if rc.right < 1 || rc.bottom < 1 { return; }
+    let Some((frame, show_bar, full, top, hover)) = with(|w| (w.frame.clone(), Instant::now() < w.bar_until, w.full.is_some(), w.on_top, w.hover)) else { return };
+    let mut bar: Bar = vec![];
+    if show_bar { for (i, (r, l)) in buttons(rc.right, rc.bottom).into_iter().zip(labels(full, top)).enumerate() { bar.push((r, l, hover == i as i32, i == 2)); } }
+    SCREEN.with_borrow_mut(|s| {
+        // a second try with a new device: the graphics driver can restart at any time
+        for _ in 0..2 {
+            if s.is_none() { *s = Screen::new().ok(); }
+            let Some(x) = s.as_mut() else { return };
+            let (loaded, place, space) = {
+                let f = frame.lock().unwrap_or_else(|e| e.into_inner());
+                (x.load(&f), fit(rc.right, rc.bottom, f.w, f.h), f.space)
+            };
+            let text = if de() { "Verbindet …" } else { "Connecting …" };
+            if loaded.and_then(|_| x.show(h, (rc.right as u32, rc.bottom as u32), space, place, text, &bar)).is_ok() { return; }
+            *s = None;
         }
-    }
-    if show_bar {
-        let bs = buttons(cw, ch);
-        let back = CreateSolidBrush(COLORREF(0x001E1C1C));
-        let lit = CreateSolidBrush(COLORREF(0x00363434));
-        let ob = SelectObject(mem, back.into());
-        let op = SelectObject(mem, GetStockObject(NULL_PEN));
-        let _ = RoundRect(mem, bs[0].left - 8, bs[0].top - 6, bs[2].right + 8, bs[2].bottom + 6, 22, 22);
-        let font = CreateFontW(17, 0, 0, 0, 600, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, w!("Segoe UI"));
-        let of = SelectObject(mem, font.into());
-        SetBkMode(mem, TRANSPARENT);
-        for (i, (b, l)) in bs.iter().zip(labels(full, top)).enumerate() {
-            if hover == i as i32 { SelectObject(mem, lit.into()); let _ = RoundRect(mem, b.left, b.top, b.right, b.bottom, 16, 16); SelectObject(mem, back.into()); }
-            SetTextColor(mem, if i == 2 { COLORREF(0x006B6BFF) } else { COLORREF(0x00F0F0F0) });
-            let mut t: Vec<u16> = l.encode_utf16().collect();
-            let mut r = *b;
-            DrawTextW(mem, &mut t, &mut r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-        }
-        SelectObject(mem, of);
-        SelectObject(mem, op);
-        SelectObject(mem, ob);
-        let _ = DeleteObject(font.into());
-        let _ = DeleteObject(back.into());
-        let _ = DeleteObject(lit.into());
-    }
-    let _ = BitBlt(dc, 0, 0, cw, ch, Some(mem), 0, 0, SRCCOPY);
-    SelectObject(mem, old);
-    let _ = DeleteObject(bmp.into());
-    let _ = DeleteDC(mem);
-    let _ = EndPaint(h, &ps);
+    });
 }
 
 unsafe fn toggle_full(h: HWND) {
@@ -346,5 +345,50 @@ unsafe extern "system" fn proc_(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LR
         WM_QUIET_CLOSE => { let _ = DestroyWindow(h); LRESULT(0) }
         WM_DESTROY => { HWND_NOW.store(0, SeqCst); PostQuitMessage(0); LRESULT(0) }
         _ => DefWindowProcW(h, msg, wp, lp),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::atomic::AtomicU32;
+    #[test]
+    fn reads_the_stream_line() {
+        assert_eq!(stream_info("  Stream #0:0: Video: h264 (High), yuv420p(tv, bt709, progressive), 2880x2160, 25 fps"), Some((2880, 2160, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709)));
+        assert_eq!(stream_info("  Stream #0:0: Video: hevc (Main), yuvj420p(pc, bt709/smpte432/iec61966-2-1), 1640x2360 [SAR 1:1 DAR 41:59], 60 fps"), Some((1640, 2360, DXGI_COLOR_SPACE_YCBCR_FULL_G22_LEFT_P709)));
+        assert_eq!(stream_info("  Stream #0:0: Video: h264 (High), yuv420p(progressive), 1920x1080, 25 fps"), Some((1920, 1080, DXGI_COLOR_SPACE_YCBCR_STUDIO_G22_LEFT_P709)));
+        assert_eq!(stream_info("Press [q] to stop"), None);
+    }
+    /// PCD_TEST_STREAMS=<file>|<file>: every frame must come out before the next one goes in
+    #[test]
+    fn every_frame_at_once() {
+        static GOT: AtomicU32 = AtomicU32::new(0);
+        let Ok(list) = std::env::var("PCD_TEST_STREAMS") else { return };
+        for file in list.split('|') {
+            GOT.store(0, SeqCst);
+            let codec = if file.ends_with("hevc") { Codec::H265 } else { Codec::H264 };
+            let data = std::fs::read(file).unwrap();
+            // the files are made with end marks (aud=1), so they can be cut into frames
+            let mark: &[u8] = if codec == Codec::H265 { &[0, 0, 0, 1, 0x46, 1] } else { &[0, 0, 0, 1, 9] };
+            let mut cuts: Vec<usize> = data.windows(mark.len()).enumerate().filter(|(_, w)| *w == mark).map(|(i, _)| i).collect();
+            cuts.push(data.len());
+            let frame = Arc::new(Mutex::new(Frame::default()));
+            let mut p = Player::silent(frame.clone(), || { GOT.fetch_add(1, SeqCst); });
+            p.format(1920, 1080, codec, &[1]);
+            // ffmpeg reads the first pictures while it looks at the stream; they never come out.
+            // After that every frame must come out before the next one goes in
+            let warm = if codec == Codec::H265 { 4 } else { 2 };
+            let (mut worst, mut sum, mut n) = (Duration::ZERO, Duration::ZERO, 0u32);
+            for (i, w) in cuts.windows(2).enumerate() {
+                let t = Instant::now();
+                p.frame(&data[w[0] + mark.len() + 1..w[1]], i == 0);
+                if i < warm { continue; }
+                let want = i as u32 - warm as u32 + 1;
+                while GOT.load(SeqCst) < want { assert!(t.elapsed() < Duration::from_secs(5), "{file}: frame {i} never came"); thread::yield_now(); }
+                if i > warm { worst = worst.max(t.elapsed()); sum += t.elapsed(); n += 1; }
+            }
+            let f = frame.lock().unwrap();
+            eprintln!("{file}: {} frames {}x{} {:?}, average {:?}, slowest {worst:?}", cuts.len() - 1, f.w, f.h, f.space, sum / n.max(1));
+        }
     }
 }

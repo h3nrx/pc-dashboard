@@ -980,7 +980,7 @@ fn main() {
             downloads::downloads_recycle, downloads::downloads_auto, downloads::downloads_open,
             airplay::airplay_state, airplay::airplay_set,
             widgets::widgets_get, widgets::widgets_set, widgets::widgets_edit, widgets::widget_fit, widgets::look_pic, widgets::look_pic_pick, talk::jarvis_trigger,
-            deck::deck_state, deck::deck_set, deck::deck_sound_add, deck::deck_sound_edit, deck::deck_sound_play
+            deck::deck_state, deck::deck_set
         ])
         .setup(|app| {
             let h = app.handle().clone();

@@ -16,7 +16,17 @@ function since(sec) {
   const d = Math.floor(sec / 86400), h = Math.floor(sec / 3600) % 24, m = Math.floor(sec / 60) % 60;
   return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 }
-function greeting() {
+// in the Christmas look the overview counts the days (Christmas Eve in German, Christmas Day in English)
+function christmas() {
+  const n = new Date(), m = n.getMonth(), d = n.getDate(), de = LANG === "de";
+  if (document.documentElement.dataset.look !== "winter" || m !== 11 || d > 26) return "";
+  const left = (de ? 24 : 25) - d;
+  if (left < 0 || (!left && !de)) return de ? " · Frohe Weihnachten" : " · Merry Christmas";
+  if (!left) return " · Heute ist Heiligabend";
+  return de ? ` · noch ${left} ${left === 1 ? "Tag" : "Tage"} bis Heiligabend` : ` · ${left} ${left === 1 ? "day" : "days"} until Christmas`;
+}
+const greeting = () => hello() + christmas();
+function hello() {
   const h = new Date().getHours();
   if (LANG === "de") {
     const g = h < 5 ? "Noch wach" : h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend";
@@ -27,8 +37,21 @@ function greeting() {
 }
 
 /* ---------- window ---------- */
-$("#w-min").onclick = () => win.minimize();
-$("#w-close").onclick = () => win.close();
+// The web view keeps the last mouse position while the window is away, so the button you pressed would
+// still be lit (red) when it comes back. It stays dark until the mouse really moves again.
+const winBtns = $(".win");
+let restAt = null;
+async function leave(e, how) {
+  restAt = [e.screenX, e.screenY];
+  winBtns.classList.add("rest");
+  await new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 80); }); // painted dark before it goes
+  how();
+}
+window.addEventListener("mousemove", (e) => {
+  if (restAt && (e.screenX !== restAt[0] || e.screenY !== restAt[1])) { restAt = null; winBtns.classList.remove("rest"); }
+});
+$("#w-min").onclick = (e) => leave(e, () => win.minimize());
+$("#w-close").onclick = (e) => leave(e, () => win.close());
 /* right-click: hide a tab or Jarvis, bring everything back */
 document.addEventListener("contextmenu", (e) => {
   e.preventDefault();
@@ -785,15 +808,20 @@ $("#s-name").onblur = () => { const v = $("#s-name").value.trim(); if (cs && v !
 
 /* ---------- updates ---------- */
 const upd = { data: null, at: 0, busy: false };
-const ver = (v) => "V" + v.replace(/^(\d+\.\d+)\.0$/, "$1");
+const ver = (v) => "Version " + v;
+// The notes hold English first and German in a <details> block: show only the language of the app
 function notes(text) {
+  const de = text.match(/<details>\s*<summary>\s*Deutsch\s*<\/summary>([\s\S]*?)<\/details>/i);
+  text = LANG === "de" && de ? de[1] : text.replace(/<details>[\s\S]*?<\/details>/gi, "");
   let out = "", open = false;
   for (const raw of text.split(/\r?\n/)) {
-    const l = raw.trim().replace(/\*\*/g, "");
+    const head = raw.trim().match(/^(?:\*\*([^*]+)\*\*|#+ (.+))$/);
+    if (head) { out += (open ? "</ul>" : "") + `<h4>${esc(head[1] || head[2])}</h4>`; open = false; continue; }
+    const l = raw.trim().replace(/\*\*|`/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1");
     const item = l.match(/^[-*] (.+)/);
     if (item) { out += (open ? "" : "<ul>") + `<li>${esc(item[1])}</li>`; open = true; continue; }
     if (open) { out += "</ul>"; open = false; }
-    if (l && !l.startsWith("#")) out += `<p>${esc(l)}</p>`;
+    if (l) out += `<p>${esc(l)}</p>`;
   }
   return out + (open ? "</ul>" : "");
 }
@@ -803,11 +831,18 @@ function renderUpdates(err) {
   $("#u-sub").classList.toggle("bad", !!err);
   $("#u-go").hidden = !d?.newer;
   $("#nav-upd").className = "nav-rec" + (d?.newer ? " on" : "");
-  if (d) $("#u-list").innerHTML = d.releases.length ? d.releases.slice(0, 3).map((r) => `
-    <div class="u-rel ${r.version === d.current ? "cur" : ""}">
-      <div class="u-top"><b>${ver(r.version)}</b>${r.version === d.current ? `<span class="badge sys">Installed</span>` : r === d.releases[0] && d.newer ? `<span class="badge safe">New</span>` : ""}<span class="u-date">${new Date(r.date).toLocaleDateString(LOC, { day: "numeric", month: "long", year: "numeric" })} · ${gb(r.size)}</span></div>
-      <div class="u-notes">${notes(r.notes)}</div>
+  if (!d) return;
+  const mine = d.releases.find((r) => r.version === d.current);
+  $("#u-list").innerHTML = d.releases.length ? d.releases.slice(0, 5).map((r, i) => `
+    <div class="u-rel${i === 0 ? " open" : ""}">
+      <button class="u-top">
+        <span class="u-name"><b class="raw">${esc(r.title || ver(r.version))}</b>${r === mine ? `<span class="badge sys">Installed</span>` : i === 0 && d.newer ? `<span class="badge safe">New</span>` : ""}
+          <span class="u-meta raw">${r.title ? ver(r.version) + " · " : ""}${new Date(r.date).toLocaleDateString(LOC, { day: "numeric", month: "long", year: "numeric" })}</span></span>
+        ${icon("i-chev")}
+      </button>
+      <div class="u-notes"><div>${notes(r.notes)}</div></div>
     </div>`).join("") : `<div class="empty">Nothing published yet.</div>`;
+  $("#u-list").querySelectorAll(".u-top").forEach((b) => (b.onclick = () => b.parentElement.classList.toggle("open")));
 }
 async function checkUpdates(force) {
   if (upd.busy || (!force && Date.now() - upd.at < 20 * 60e3)) return;

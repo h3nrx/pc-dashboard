@@ -122,17 +122,7 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
 .sl i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--chrome); border-radius: 14px 0 0 14px; }
 .sl.muted i { background: rgba(255,255,255,.22); }
 
-/* soundboard */
-.sb-head { display: flex; justify-content: flex-end; }
-.stop { height: 40px; padding: 0 16px; border-radius: 99px; background: var(--card2); font-weight: 600; display: flex; gap: 8px; align-items: center; }
-.pads { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
-.pad { position: relative; aspect-ratio: 1.25; border-radius: 22px; background: var(--card); border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; text-align: left; overflow: hidden; }
-.pad .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--chrome); color: #15171b; }
-.pad .ic svg { width: 20px; height: 20px; }
-.pad b { font-size: 15.5px; line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.pad:active { transform: scale(.97); background: var(--card2); }
-.pad.hit::after { content: ""; position: absolute; inset: 0; border-radius: 22px; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); animation: ring .5s ease-out forwards; }
-@keyframes ring { to { box-shadow: inset 0 0 0 30px rgba(255,255,255,0); } }
+
 
 /* pc */
 .clock { padding: 6px 4px 2px; }
@@ -186,7 +176,6 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
   <symbol id="i-vol" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
-  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></symbol>
   <symbol id="i-restart" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/></symbol>
@@ -250,13 +239,6 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
       </div>
     </section>
 
-    <section class="page" data-name="Soundboard">
-      <div class="wrap">
-        <div class="sb-head"><button class="stop" id="sb-stop"><svg><use href="#i-stop"/></svg><span data-t="Stop all"></span></button></div>
-        <div class="pads" id="pads"></div>
-      </div>
-    </section>
-
     <section class="page" data-name="PC">
       <div class="wrap">
         <div class="clock"><b id="clock">--:--</b><span id="date"></span></div>
@@ -291,22 +273,21 @@ const $ = (s) => document.querySelector(s);
 const DE = {
   "Enter the password you set in PC Dashboard.": "Gib das Passwort ein, das du in PC Dashboard festgelegt hast.",
   "Password": "Passwort", "Connect": "Verbinden", "Offline": "Keine Verbindung",
-  "Gaming": "Gaming", "Sound": "Sound", "Soundboard": "Soundboard", "PC": "PC",
+  "Gaming": "Gaming", "Sound": "Sound", "PC": "PC",
   "Tip:": "Tipp:", "Share → Add to Home Screen": "Teilen → Zum Home-Bildschirm", ", then the Deck runs in full screen.": ", dann läuft das Deck im Vollbild.",
   "Save clip": "Clip speichern", "Start recording": "Aufnahme starten", "Stop recording": "Aufnahme beenden",
-  "Processor": "Prozessor", "Graphics": "Grafik", "Memory": "Arbeitsspeicher", "Volume": "Lautstärke", "Stop all": "Alle stoppen",
+  "Processor": "Prozessor", "Graphics": "Grafik", "Memory": "Arbeitsspeicher", "Volume": "Lautstärke",
   "To-dos": "To-dos", "This PC": "Dieser PC", "Lock": "Sperren", "Sleep": "Energie sparen", "Restart": "Neu starten",
   "Log out this device": "Dieses Gerät abmelden", "Wrong password": "Falsches Passwort", "Too many tries. Wait a minute.": "Zu viele Versuche. Warte eine Minute.",
   "Can't reach the PC": "PC nicht erreichbar", "Clipping is off": "Clipping ist aus", "Switch it on in PC Dashboard": "Schalte es in PC Dashboard ein",
   "Starting …": "Startet …", "Saving …": "Speichert …", "Saved": "Gespeichert", "The last {s} seconds": "Die letzten {s} Sekunden",
   "Game server": "Spielserver", "No game server visible, internet ping": "Kein Spielserver sichtbar, Internet-Ping", "Internet": "Internet",
   "Your connection to the internet": "Deine Verbindung ins Internet", "Nothing is playing": "Gerade läuft nichts", "Everything": "Gesamt",
-  "No sounds yet": "Noch keine Sounds", "Add sounds in PC Dashboard → Deck.": "Füge Sounds in PC Dashboard → Deck hinzu.",
   "Nothing due today": "Heute nichts fällig", "Today": "Heute", "Tomorrow": "Morgen", "All day": "Ganztägig",
   "Put the PC to sleep?": "PC in den Energiesparmodus?", "Restart the PC?": "PC neu starten?", "Unsaved work in open programs may be lost.": "Ungespeicherte Arbeit in offenen Programmen kann verloren gehen.",
   "You can wake it with the keyboard or mouse.": "Du weckst ihn mit Tastatur oder Maus.", "Cancel": "Abbrechen", "Locked": "Gesperrt",
   "Something went wrong": "Etwas hat nicht geklappt", "Logged out": "Abgemeldet",
-  "That to-do is gone": "Dieses To-do gibt es nicht mehr", "That sound is gone": "Diesen Sound gibt es nicht mehr", "Clipping is off.": "Clipping ist aus.",
+  "That to-do is gone": "Dieses To-do gibt es nicht mehr", "Clipping is off.": "Clipping ist aus.",
 };
 let lang = (navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en";
 const t = (k, v = {}) => (lang === "de" && DE[k] ? DE[k] : k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
@@ -458,7 +439,6 @@ function render() {
 
   renderMedia(s.media);
   renderMixer(s.mixer);
-  renderPads(s.sounds || []);
   renderPlan(s);
 }
 
@@ -521,21 +501,6 @@ function wire(el) {
   sl.addEventListener("pointercancel", () => (down = false));
   el.querySelector(".mute").onclick = () => { buzz(); touched[key] = Date.now(); const m = !el._m; showVol(el, el._v, m); act("volume", { key, muted: m }); };
 }
-
-function renderPads(list) {
-  const box = $("#pads");
-  const want = list.map((x) => x.id + ":" + x.name).join("|") || "-";
-  if (box.dataset.keys === want) return;
-  box.dataset.keys = want;
-  $("#sb-stop").hidden = !list.length;
-  box.innerHTML = list.length ? list.map((x) => `<button class="pad" data-id="${esc(x.id)}"><span class="ic"><svg><use href="#i-note"/></svg></span><b>${esc(x.name)}</b></button>`).join("")
-    : `<div class="card empty" style="grid-column:1/-1"><b>${esc(t("No sounds yet"))}</b><br>${esc(t("Add sounds in PC Dashboard → Deck."))}</div>`;
-  box.querySelectorAll(".pad").forEach((b) => (b.onclick = () => {
-    buzz(); b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit");
-    act("sound", { id: b.dataset.id });
-  }));
-}
-$("#sb-stop").onclick = () => { buzz(); act("stop"); };
 
 function dayName(date, today) {
   if (date === today) return t("Today");

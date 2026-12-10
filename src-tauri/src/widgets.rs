@@ -21,8 +21,8 @@ impl Default for Widget { fn default() -> Self { Widget { on: false, x: i32::MIN
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Cfg { clock: Widget, pc: Widget, size: u32, card: bool, seconds: bool }
-impl Default for Cfg { fn default() -> Self { Cfg { clock: Widget::default(), pc: Widget::default(), size: 1, card: false, seconds: false } } }
+pub struct Cfg { clock: Widget, pc: Widget, size: u32, card: bool, seconds: bool, region: String }
+impl Default for Cfg { fn default() -> Self { Cfg { clock: Widget::default(), pc: Widget::default(), size: 1, card: false, seconds: false, region: String::new() } } }
 
 #[derive(Serialize, Clone)]
 pub struct State { #[serde(flatten)] cfg: Cfg, edit: bool }
@@ -153,6 +153,8 @@ pub async fn widgets_set(app: AppHandle, patch: serde_json::Map<String, serde_js
                 ("pc", serde_json::Value::Bool(b)) => c.pc.on = *b,
                 ("card", serde_json::Value::Bool(b)) => c.card = *b,
                 ("seconds", serde_json::Value::Bool(b)) => c.seconds = *b,
+                // how time and date are written; empty = the clock decides by the time zone
+                ("region", serde_json::Value::String(r)) if ["de", "uk", "us"].contains(&r.as_str()) => c.region = r.clone(),
                 ("size", v) => if let Some(n) = v.as_u64() { c.size = n.min(2) as u32 },
                 _ => {}
             }

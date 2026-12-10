@@ -2,6 +2,56 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.5 - AirPlay and Christmas · 10 Dec 2026
+
+**AirPlay**
+- The mirrored picture is drawn by the graphics card now: much sharper at 4K, correct colours, and the iPad's H.265 stream is supported, so newer iPads can send more than 1080p.
+- Each picture reaches the screen as soon as it is decoded, with no waiting queue.
+- Fixed: the mirror window could stay on "Connecting …" because the decoder swallowed the pictures.
+
+**Christmas look**
+- The Winter look is now Christmas: a fir garland with glowing bulbs and baubles, a sleigh crossing the sky, stars over the mountains, warm lamps in the cabin and three layers of snow.
+- Cards get frost on their top edge and red switches.
+
+**Updates**
+- The update card lists the release title, version and date; click a release to read its notes.
+- Notes show in the app's language, English or German.
+
+**Desktop clock**
+- Choose how time and date are written: Germany, UK or USA. Until you pick one, the time zone decides.
+
+**Deck**
+- The soundboard is gone, so the Deck is leaner: clips, ping, volume, to-dos, lock, sleep and restart.
+
+**Fixed**
+- The close and minimize buttons no longer stay lit red when the window comes back.
+
+<details><summary>Deutsch</summary>
+
+**AirPlay**
+- Das gespiegelte Bild zeichnet jetzt die Grafikkarte: deutlich schärfer in 4K, richtige Farben, und der H.265-Stream des iPads wird unterstützt, sodass neuere iPads mehr als 1080p senden können.
+- Jedes Bild ist sofort nach dem Dekodieren auf dem Schirm, ohne Warteschlange.
+- Behoben: Das Spiegel-Fenster konnte bei „Verbindet …“ hängen bleiben, weil der Dekoder die Bilder verschluckt hat.
+
+**Weihnachts-Look**
+- Aus dem Winter-Look wird Weihnachten: eine Tannengirlande mit leuchtenden Kugeln, ein Schlitten über den Himmel, Sterne über den Bergen, warme Lichter in der Hütte und drei Schichten Schnee.
+- Karten bekommen Frost an der Oberkante und rote Schalter.
+
+**Updates**
+- Die Update-Karte zeigt Titel, Version und Datum; ein Klick auf eine Version öffnet die Notizen.
+- Die Notizen erscheinen in der Sprache der App, Englisch oder Deutsch.
+
+**Desktop-Uhr**
+- Stelle ein, wie Uhrzeit und Datum geschrieben werden: Deutschland, UK oder USA. Bis du etwas wählst, entscheidet die Zeitzone.
+
+**Deck**
+- Das Soundboard ist weg, das Deck ist schlanker: Clips, Ping, Lautstärke, To-dos, Sperren, Energie sparen und Neustart.
+
+**Behoben**
+- Die Schließen- und Minimieren-Knöpfe bleiben nicht mehr rot, wenn das Fenster zurückkommt.
+
+</details>
+
 ## 1.0.4 - Deck QR code · 5 Dec 2026
 
 **Fixed**

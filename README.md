@@ -80,7 +80,7 @@ Task Manager, a clipping tool, a crosshair app, the volume mixer, sticky notes a
 
 **📲 Deck**
 - An old phone or tablet as a remote: scan a QR code, enter your password, done
-- Save clips, live ping of your game, volume per app, a soundboard, to-dos, lock and sleep
+- Save clips, live ping of your game, volume per app, to-dos, lock and sleep
 - Swipe between pages, runs in full screen from the home screen, only in your home network
 
 **🎙️ Jarvis (optional)**
@@ -92,7 +92,7 @@ Task Manager, a clipping tool, a crosshair app, the volume mixer, sticky notes a
 - Drag them anywhere, three sizes, optional dark card
 
 **✨ Everywhere**
-- Four looks (Chrome, Winter, Rain, Forest) or your own picture, a sidebar that shrinks to icons, hide any tab, all in one **Customize** tab
+- Four looks (Chrome, Christmas, Rain, Forest) or your own picture, a sidebar that shrinks to icons, hide any tab, all in one **Customize** tab
 - English and German
 
 </td>
@@ -267,4 +267,4 @@ The app ends up in `src-tauri\target\release\pc-dashboard.exe`.
 
 [GPL-3.0](LICENSE). The AirPlay mirroring uses the FairPlay code from [UxPlay](https://github.com/FDH2/UxPlay) / RPiPlay / shairplay, which is GPL-3.0 as well.
 
-All backgrounds are CC0: [Winter](https://www.rawpixel.com/image/5965452/photo-image-christmas-public-domain-nature), [Rain](https://pxhere.com/en/photo/948854), [Forest](https://pxhere.com/en/photo/100653).
+All backgrounds are CC0: [Christmas](https://www.rawpixel.com/image/5965452/photo-image-christmas-public-domain-nature), [Rain](https://pxhere.com/en/photo/948854), [Forest](https://pxhere.com/en/photo/100653).

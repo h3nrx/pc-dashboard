@@ -208,7 +208,7 @@ fn info(me: &Me, req: &Req) -> Res {
     d.insert("deviceID".into(), Value::String(me.id.clone()));
     d.insert("macAddress".into(), Value::String(me.id.clone()));
     d.insert("pk".into(), Value::Data(me.key.verifying_key().to_bytes().to_vec()));
-    d.insert("features".into(), int(super::FEATURES_NUM));
+    d.insert("features".into(), int(super::features()));
     d.insert("name".into(), Value::String(me.name.clone()));
     d.insert("pi".into(), Value::String(me.pi.clone()));
     d.insert("vv".into(), int(2));

@@ -80,7 +80,7 @@ Task-Manager, ein Clip-Programm, eine Fadenkreuz-App, der Lautstärkemixer, Haft
 
 **📲 Deck**
 - Ein altes Handy oder Tablet als Fernbedienung: QR-Code scannen, Passwort eingeben, fertig
-- Clips speichern, Live-Ping deines Spiels, Lautstärke pro App, ein Soundboard, To-dos, Sperren und Energie sparen
+- Clips speichern, Live-Ping deines Spiels, Lautstärke pro App, To-dos, Sperren und Energie sparen
 - Zwischen Seiten wischen, läuft vom Home-Bildschirm im Vollbild, nur in deinem Heimnetz
 
 **🎙️ Jarvis (optional)**
@@ -92,7 +92,7 @@ Task-Manager, ein Clip-Programm, eine Fadenkreuz-App, der Lautstärkemixer, Haft
 - Frei verschiebbar, drei Größen, dunkle Karte optional
 
 **✨ Überall**
-- Vier Looks (Chrome, Winter, Regen, Wald) oder dein eigenes Bild, eine Seitenleiste, die sich auf Symbole verkleinert, jeder Tab ausblendbar, alles im Tab **Anpassen**
+- Vier Looks (Chrome, Weihnachten, Regen, Wald) oder dein eigenes Bild, eine Seitenleiste, die sich auf Symbole verkleinert, jeder Tab ausblendbar, alles im Tab **Anpassen**
 - Englisch und Deutsch
 
 </td>
@@ -267,4 +267,4 @@ Die App liegt danach unter `src-tauri\target\release\pc-dashboard.exe`.
 
 [GPL-3.0](LICENSE). Die AirPlay-Spiegelung nutzt den FairPlay-Code aus [UxPlay](https://github.com/FDH2/UxPlay) / RPiPlay / shairplay, der ebenfalls unter GPL-3.0 steht.
 
-Alle Hintergründe sind CC0: [Winter](https://www.rawpixel.com/image/5965452/photo-image-christmas-public-domain-nature), [Regen](https://pxhere.com/en/photo/948854), [Wald](https://pxhere.com/en/photo/100653).
+Alle Hintergründe sind CC0: [Weihnachten](https://www.rawpixel.com/image/5965452/photo-image-christmas-public-domain-nature), [Regen](https://pxhere.com/en/photo/948854), [Wald](https://pxhere.com/en/photo/100653).

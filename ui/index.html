@@ -48,6 +48,7 @@
     <symbol id="i-film" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10 9.2 5 2.8-5 2.8z"/></symbol>
     <symbol id="i-brush" viewBox="0 0 24 24"><path d="M14.5 4.5l5 5L11 18l-5-5z"/><path d="M6 13l-2.2 2.2a2.5 2.5 0 0 0 0 3.5l1.5 1.5a2.5 2.5 0 0 0 3.5 0L11 18"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><path d="m5 19 14-14"/></symbol>
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M5.5 15.5A1 1 0 0 1 4.5 14.5v-8a2 2 0 0 1 2-2h8a1 1 0 0 1 1 1"/></symbol>
@@ -475,13 +476,6 @@
             <div class="row set"><div class="main"><div class="name">Keep the screen on</div><div class="sub">On the old phone or tablet, set Auto-Lock to Never, so the Deck stays visible</div></div></div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-head">
-            <div><h3>Soundboard</h3><p>Tap a sound on the Deck and it plays on this PC, so you hear it in your headset and it ends up in your clips.</p></div>
-            <div class="u-btns"><button class="btn" id="d-add"><span>Add sounds</span></button></div>
-          </div>
-          <div class="list" id="d-sounds"></div>
-        </div>
       </section>
 
       <!-- SETTINGS -->
@@ -503,6 +497,7 @@
           <div class="list">
             <div class="row set"><div class="main"><div class="name">Clock</div><div class="sub">Time and date</div></div><button class="sw" id="w-clock" aria-label="on/off"></button></div>
             <div class="row set"><div class="main"><div class="name">PC values</div><div class="sub">Processor, graphics card and memory, live</div></div><button class="sw" id="w-pc" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Time and date style</div><div class="sub raw" id="w-region-sub"></div></div><div class="seg" id="w-region"><button data-v="de">Germany</button><button data-v="uk">UK</button><button data-v="us">USA</button></div></div>
             <div class="row set"><div class="main"><div class="name">Show seconds</div><div class="sub">On the clock</div></div><button class="sw" id="w-seconds" aria-label="on/off"></button></div>
             <div class="row set"><div class="main"><div class="name">Dark card behind them</div><div class="sub">Easier to read on a bright wallpaper</div></div><button class="sw" id="w-card" aria-label="on/off"></button></div>
             <div class="row set"><div class="main"><div class="name">Size</div><div class="sub">How big the widgets are</div></div><div class="seg" id="w-size"><button data-v="0">Small</button><button data-v="1">Normal</button><button data-v="2">Large</button></div></div>

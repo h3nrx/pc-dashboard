@@ -54,7 +54,7 @@ try {
     git tag "v$Version"; if ($LASTEXITCODE) { throw 'tag failed' }
     git push -q origin main "v$Version"; if ($LASTEXITCODE) { throw 'push failed' }
     # update.json: lets the app find this release even when GitHub's API limit is used up
-    $info = [ordered]@{ version = $Version; date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); size = (Get-Item $exe).Length
+    $info = [ordered]@{ version = $Version; title = $title; date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'); size = (Get-Item $exe).Length
         sha256 = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower(); notes = [IO.File]::ReadAllText((Resolve-Path $Notes)) }
     $json = "$root\dist\update.json"
     [IO.File]::WriteAllText($json, ($info | ConvertTo-Json -Compress), (New-Object Text.UTF8Encoding $false))

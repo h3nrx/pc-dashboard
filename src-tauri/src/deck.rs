@@ -1,7 +1,6 @@
 // Deck: a remote control page for an old phone or tablet in the same Wi-Fi.
 // A tiny web server (only while switched on), a password to log in, after that the
 // device is remembered. The page polls /api/state and sends taps to /api/do.
-use crate::audio::com;
 use crate::clips::data;
 use crate::{blocking, NO_WINDOW};
 use serde::{Deserialize, Serialize};
@@ -17,12 +16,11 @@ use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter};
 
 const PAGE: &str = include_str!("../deck/deck.html");
 const ICON: &[u8] = include_bytes!("../icons/icon.png");
 const PORT: u16 = 8778;
-const MAX_SOUNDS: usize = 24;
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -30,11 +28,7 @@ struct Device { token: String, name: String, added: u64, seen: u64 }
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
-pub struct Sound { id: String, name: String, ext: String }
-
-#[derive(Clone, Default, Serialize, Deserialize)]
-#[serde(default)]
-struct Cfg { on: bool, salt: String, hash: String, devices: Vec<Device>, sounds: Vec<Sound> }
+struct Cfg { on: bool, salt: String, hash: String, devices: Vec<Device> }
 
 struct State { cfg: Cfg, error: String, port: u16, fails: u32, locked: Option<Instant> }
 
@@ -44,11 +38,8 @@ static RUN: AtomicBool = AtomicBool::new(false);
 static GEN: AtomicU64 = AtomicU64::new(0); // bumps on every start, so an old server loop knows it has to end
 static LAST_ASK: Mutex<Option<Instant>> = Mutex::new(None);
 static PING: Mutex<Option<Value>> = Mutex::new(None);
-static PLAYERS: Mutex<Vec<windows::Media::Playback::MediaPlayer>> = Mutex::new(Vec::new());
 
 fn now_s() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
-fn dir() -> PathBuf { data().join("deck") }
-fn sounds_dir() -> PathBuf { dir().join("sounds") }
 fn cfg_path() -> PathBuf { data().join("deck.json") }
 
 fn st<T>(f: impl FnOnce(&mut State) -> T) -> T {
@@ -101,7 +92,7 @@ fn qr_svg(text: &str) -> String {
 // ---------------------------------------------------------------- the app's tab
 
 #[derive(Serialize)]
-pub struct DeckState { on: bool, running: bool, url: String, qr: String, password: bool, devices: Vec<Value>, sounds: Vec<Sound>, error: String }
+pub struct DeckState { on: bool, running: bool, url: String, qr: String, password: bool, devices: Vec<Value>, error: String }
 
 fn state_now() -> DeckState {
     let running = RUN.load(SeqCst);
@@ -111,7 +102,7 @@ fn state_now() -> DeckState {
         on: s.cfg.on, running, qr, url,
         password: !s.cfg.hash.is_empty(),
         devices: s.cfg.devices.iter().map(|d| json!({ "id": &d.token[..12.min(d.token.len())], "name": d.name, "added": d.added, "seen": d.seen })).collect(),
-        sounds: s.cfg.sounds.clone(), error: s.error.clone(),
+        error: s.error.clone(),
     })
 }
 
@@ -146,104 +137,6 @@ pub async fn deck_set(on: Option<bool>, password: Option<String>, forget: Option
     .await
 }
 
-#[tauri::command]
-pub async fn deck_sound_add(app: AppHandle) -> Result<DeckState, String> {
-    let owner = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map(|h| h.0 as isize).unwrap_or(0);
-    tauri::async_runtime::spawn_blocking(move || {
-        if st(|s| s.cfg.sounds.len()) >= MAX_SOUNDS { return Err(format!("{MAX_SOUNDS} sounds at most")); }
-        let files = unsafe { pick_sounds(owner) };
-        for src in files {
-            if st(|s| s.cfg.sounds.len()) >= MAX_SOUNDS { break; }
-            let src = PathBuf::from(src);
-            let size = fs::metadata(&src).map(|m| m.len()).unwrap_or(0);
-            if size == 0 || size > 10 << 20 { return Err("A sound can be 10 MB at most".into()); }
-            let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-            if !["mp3", "wav", "m4a", "aac", "wma", "flac"].contains(&ext.as_str()) { return Err("Pick an MP3, WAV, M4A or FLAC file".into()); }
-            let name: String = src.file_stem().and_then(|s| s.to_str()).unwrap_or("Sound").replace(['_', '-'], " ").trim().chars().take(24).collect();
-            let id = random(6);
-            let _ = fs::create_dir_all(sounds_dir());
-            fs::copy(&src, sounds_dir().join(format!("{id}.{ext}"))).map_err(|_| "The sound could not be copied".to_string())?;
-            let cfg = st(|s| { s.cfg.sounds.push(Sound { id, name, ext }); s.cfg.clone() });
-            save(&cfg)?;
-        }
-        Ok(state_now())
-    })
-    .await
-    .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-pub async fn deck_sound_edit(id: String, name: Option<String>, remove: Option<bool>) -> Result<DeckState, String> {
-    blocking(move || {
-        let cfg = st(|s| {
-            if remove == Some(true) {
-                if let Some(x) = s.cfg.sounds.iter().find(|x| x.id == id) { let _ = fs::remove_file(sounds_dir().join(format!("{}.{}", x.id, x.ext))); }
-                s.cfg.sounds.retain(|x| x.id != id);
-            } else if let Some(n) = name {
-                let n: String = n.trim().chars().filter(|c| !c.is_control()).take(24).collect();
-                if let Some(x) = s.cfg.sounds.iter_mut().find(|x| x.id == id) { if !n.is_empty() { x.name = n; } }
-            }
-            s.cfg.clone()
-        });
-        save(&cfg)?;
-        Ok(state_now())
-    })
-    .await
-}
-
-#[tauri::command]
-pub async fn deck_sound_play(id: String) -> Result<(), String> { blocking(move || play(&id)).await }
-
-unsafe fn pick_sounds(owner: isize) -> Vec<String> {
-    use windows::core::w;
-    use windows::Win32::Foundation::HWND;
-    use windows::Win32::System::Com::*;
-    use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
-    use windows::Win32::UI::Shell::*;
-    let mut out = Vec::new();
-    let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-    let Ok(d) = CoCreateInstance::<_, IFileOpenDialog>(&FileOpenDialog, None, CLSCTX_ALL) else { return out };
-    let types = [COMDLG_FILTERSPEC { pszName: w!("Sounds"), pszSpec: w!("*.mp3;*.wav;*.m4a;*.aac;*.wma;*.flac") }];
-    let _ = d.SetFileTypes(&types);
-    let _ = d.SetOptions(FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT);
-    if let Ok(m) = SHGetKnownFolderItem::<IShellItem>(&FOLDERID_Music, KF_FLAG_DEFAULT, None) { let _ = d.SetDefaultFolder(&m); }
-    if d.Show(Some(HWND(owner as _))).is_err() { return out; }
-    let Ok(items) = d.GetResults() else { return out };
-    for i in 0..items.GetCount().unwrap_or(0) {
-        if let Ok(p) = items.GetItemAt(i).and_then(|it| it.GetDisplayName(SIGDN_FILESYSPATH)) {
-            if let Ok(s) = p.to_string() { out.push(s); }
-            CoTaskMemFree(Some(p.0 as _));
-        }
-    }
-    out
-}
-
-fn play(id: &str) -> Result<(), String> {
-    use windows::core::HSTRING;
-    use windows::Foundation::Uri;
-    use windows::Media::Core::MediaSource;
-    use windows::Media::Playback::{MediaPlaybackState, MediaPlayer};
-    let s = st(|s| s.cfg.sounds.iter().find(|x| x.id == id).cloned()).ok_or("That sound is gone")?;
-    let path = sounds_dir().join(format!("{}.{}", s.id, s.ext));
-    if !path.exists() { return Err("That sound is gone".into()); }
-    com();
-    let url = format!("file:///{}", path.to_string_lossy().replace('\\', "/").replace('%', "%25").replace(' ', "%20").replace('#', "%23"));
-    let src = MediaSource::CreateFromUri(&Uri::CreateUri(&HSTRING::from(url)).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
-    let p = MediaPlayer::new().map_err(|e| e.to_string())?;
-    p.SetSource(&src).map_err(|e| e.to_string())?;
-    p.Play().map_err(|e| e.to_string())?;
-    let mut all = PLAYERS.lock().unwrap_or_else(|e| e.into_inner());
-    // players that are done can go; a few may overlap like on a real soundboard
-    all.retain(|x| x.PlaybackSession().and_then(|s| s.PlaybackState()).map(|st| st == MediaPlaybackState::Playing || st == MediaPlaybackState::Opening || st == MediaPlaybackState::Buffering).unwrap_or(false));
-    while all.len() >= 6 { let old = all.remove(0); let _ = old.Pause(); }
-    all.push(p);
-    Ok(())
-}
-fn stop_sounds() {
-    let mut all = PLAYERS.lock().unwrap_or_else(|e| e.into_inner());
-    for p in all.drain(..) { let _ = p.Pause(); }
-}
-
 // ---------------------------------------------------------------- the server
 
 pub fn start(app: &AppHandle) {
@@ -254,7 +147,6 @@ pub fn start(app: &AppHandle) {
 pub fn stop() {
     RUN.store(false, SeqCst);
     GEN.fetch_add(1, SeqCst);
-    stop_sounds();
 }
 
 fn start_server() {
@@ -465,7 +357,6 @@ fn snapshot(art_known: &str) -> Value {
         "todos": todos,
         "next": next,
         "ping": PING.lock().unwrap_or_else(|e| e.into_inner()).clone(),
-        "sounds": st(|s| s.cfg.sounds.iter().map(|x| json!({ "id": x.id, "name": x.name })).collect::<Vec<_>>()),
     })
 }
 
@@ -487,8 +378,6 @@ fn act(v: &Value) -> Result<(), String> {
             let muted = v["muted"].as_bool();
             rt(Box::pin(crate::audio::volume_set(key, volume, muted)))
         }
-        "sound" => play(v["id"].as_str().unwrap_or("")),
-        "stop" => { stop_sounds(); Ok(()) }
         "todo" => {
             let id = v["id"].as_str().unwrap_or("");
             let plan = serde_json::to_value(crate::plan::plan_get()).map_err(|e| e.to_string())?;

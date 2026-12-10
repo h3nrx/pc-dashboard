@@ -5,6 +5,7 @@ mod fairplay;
 mod mirror;
 mod pin;
 mod rtsp;
+mod screen;
 mod sound;
 use crate::{blocking, clips::data};
 use mdns_sd::{ServiceDaemon, ServiceInfo};
@@ -18,8 +19,10 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
 const PORTS: [u16; 3] = [7000, 7100, 7200];
-const FEATURES: &str = "0x5A7FFFF7,0x1E";
-const FEATURES_NUM: u64 = 0x1E << 32 | 0x5A7FFFF7;
+/// what this screen can do. Bit 42: it also takes H.265, which newer iPads need to send more than 1080p.
+/// Only offered with 4K, so the smaller settings stay on H.264, which every device can do
+fn features() -> u64 { 0x1E << 32 | 0x5A7FFFF7 | if display().1 > 1440 { 1 << 42 } else { 0 } }
+fn features_txt() -> String { let f = features(); format!("0x{:X},0x{:X}", f as u32, f >> 32) }
 const MODEL: &str = "AppleTV3,2";
 const SRCVERS: &str = "220.68";
 /// the screen we offer; the iPad keeps its own shape inside it. Bigger = sharper, if the Wi-Fi keeps up
@@ -94,9 +97,10 @@ fn me() -> Me {
     let own = |v: &[(&str, &str)]| v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<Vec<_>>();
     // with a PIN the iPad asks for it (pw = true, sf = 0x8c)
     let (pw, sf) = if cfg.pin { ("true", "0x8c") } else { ("false", "0x4") };
-    let txt_airplay = own(&[("deviceid", &cfg.id), ("features", FEATURES), ("pw", pw), ("flags", "0x4"), ("model", MODEL), ("pk", &pk), ("pi", &pi), ("srcvers", SRCVERS), ("vv", "2")]);
+    let ft = features_txt();
+    let txt_airplay = own(&[("deviceid", &cfg.id), ("features", &ft), ("pw", pw), ("flags", "0x4"), ("model", MODEL), ("pk", &pk), ("pi", &pi), ("srcvers", SRCVERS), ("vv", "2")]);
     let txt_raop = own(&[
-        ("ch", "2"), ("cn", "0,1,2,3"), ("da", "true"), ("et", "0,3,5"), ("vv", "2"), ("ft", FEATURES), ("am", MODEL),
+        ("ch", "2"), ("cn", "0,1,2,3"), ("da", "true"), ("et", "0,3,5"), ("vv", "2"), ("ft", &ft), ("am", MODEL),
         ("md", "0,1,2"), ("rhd", "5.1.14"), ("pw", pw), ("sr", "44100"), ("ss", "16"), ("sv", "false"),
         ("tp", "UDP"), ("txtvers", "1"), ("sf", sf), ("vs", SRCVERS), ("vn", "65537"), ("pk", &pk),
     ]);
@@ -139,8 +143,8 @@ fn sink(device: String, stop: std::sync::Arc<std::sync::atomic::AtomicBool>) -> 
 /// passes the picture on and keeps the tab up to date
 struct Tell { device: String, inner: display::Player }
 impl mirror::Sink for Tell {
-    fn format(&mut self, w: u32, h: u32) { set_mirroring(Some((self.device.clone(), w, h))); self.inner.format(w, h); }
-    fn frame(&mut self, b: &[u8]) { self.inner.frame(b); }
+    fn format(&mut self, w: u32, h: u32, codec: mirror::Codec, params: &[u8]) { set_mirroring(Some((self.device.clone(), w, h))); self.inner.format(w, h, codec, params); }
+    fn frame(&mut self, b: &[u8], key: bool) { self.inner.frame(b, key); }
 }
 /// the control connection of the session that is showing; closing it ends the mirroring
 static SESSION: Mutex<Option<std::net::TcpStream>> = Mutex::new(None);

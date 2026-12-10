@@ -402,6 +402,9 @@ function widgetsShow(s) {
   $("#w-seconds").classList.toggle("on", s.seconds);
   $("#w-card").classList.toggle("on", s.card);
   $("#w-size").querySelectorAll("button").forEach((b) => b.classList.toggle("on", +b.dataset.v === s.size));
+  $("#w-region").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.v === region(s.region)));
+  const ct = clockText(s.region, s.seconds);
+  $("#w-region-sub").textContent = `${ct.time} · ${ct.date}`;
   $("#w-move").disabled = !s.clock.on && !s.pc.on;
   $("#w-move span").textContent = s.edit ? "Finish" : "Move widgets";
 }
@@ -409,6 +412,7 @@ async function widgetsLoad() { try { widgetsShow(await invoke("widgets_get")); }
 async function widgetsSet(patch) { try { widgetsShow(await invoke("widgets_set", { patch })); } catch (e) { toast(String(e), true); } }
 for (const k of ["clock", "pc", "seconds", "card"]) $("#w-" + k).onclick = () => ws && widgetsSet({ [k]: !(k === "clock" || k === "pc" ? ws[k].on : ws[k]) });
 $("#w-size").querySelectorAll("button").forEach((b) => (b.onclick = () => widgetsSet({ size: +b.dataset.v })));
+$("#w-region").querySelectorAll("button").forEach((b) => (b.onclick = () => widgetsSet({ region: b.dataset.v })));
 $("#w-move").onclick = async () => {
   const on = !ws?.edit;
   widgetsShow(await invoke("widgets_edit", { on }));
@@ -445,30 +449,10 @@ function dkShow(s) {
   $("#d-devs").innerHTML = s.devices.slice().reverse().map((d) => `<div class="row set deck-dev"><div class="main"><div class="name raw">${esc(d.name)}</div><div class="sub">${esc(ago(d.seen))}</div></div>
     <button class="btn" data-id="${esc(d.id)}">${esc(tr("Log out"))}</button></div>`).join("");
   $("#d-devs").querySelectorAll("button").forEach((b) => (b.onclick = () => dkSet({ forget: b.dataset.id })));
-  const snd = $("#d-sounds");
-  const keys = s.sounds.map((x) => x.id + x.name).join("|");
-  if (snd.dataset.k !== keys) {
-    snd.dataset.k = keys;
-    snd.innerHTML = s.sounds.length ? s.sounds.map((x) => `<div class="row set deck-snd" data-id="${esc(x.id)}">
-      <button class="icon-btn play" title="${esc(tr("Play on this PC"))}"><svg><use href="#i-play"/></svg></button>
-      <input class="txt raw" value="${esc(x.name)}" maxlength="24" spellcheck="false">
-      <button class="icon-btn rm" title="${esc(tr("Remove"))}">${icon("i-close")}</button></div>`).join("")
-      : `<div class="empty">${esc(tr("No sounds yet. Add MP3 or WAV files, up to 24."))}</div>`;
-    snd.querySelectorAll(".deck-snd").forEach((row) => {
-      const id = row.dataset.id;
-      row.querySelector(".play").onclick = () => invoke("deck_sound_play", { id }).catch((e) => toast(tr(String(e)), true));
-      row.querySelector(".rm").onclick = () => dkSound({ id, remove: true });
-      const inp = row.querySelector("input");
-      inp.onchange = () => dkSound({ id, name: inp.value });
-      inp.onkeydown = (e) => { if (e.key === "Enter") inp.blur(); };
-    });
-  }
-  $("#d-add").disabled = s.sounds.length >= 24;
   $("#nav-deck").className = "nav-rec" + (live && s.devices.some((d) => Date.now() / 1000 - d.seen < 90) ? " on" : "");
 }
 async function dkLoad() { try { dkShow(await invoke("deck_state")); } catch (e) { console.error(e); } }
 async function dkSet(patch) { try { dkShow(await invoke("deck_set", patch)); } catch (e) { toast(tr(String(e)), true); dkLoad(); } }
-async function dkSound(patch) { try { dkShow(await invoke("deck_sound_edit", patch)); } catch (e) { toast(tr(String(e)), true); } }
 $("#d-on").onclick = () => {
   if (!dk) return;
   if (!dk.password) { toast(tr("Set a password first"), true); return $("#d-pw").focus(); }
@@ -484,7 +468,6 @@ $("#d-pw-form").onsubmit = async (e) => {
   toast(tr("Password saved"));
 };
 $("#d-out-all").onclick = async () => { if (await confirmBox("Log out all devices?", "They need the password again.", [])) dkSet({ forget: "all" }); };
-$("#d-add").onclick = async () => { try { dkShow(await invoke("deck_sound_add")); } catch (e) { toast(tr(String(e)), true); } };
 T.event.listen("deck", () => dkLoad());
 setInterval(() => { if (visible("deck")) dkLoad(); }, 15000);
 dkLoad();

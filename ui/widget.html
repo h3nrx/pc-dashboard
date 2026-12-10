@@ -51,11 +51,10 @@
   }
 
   function clock() {
-    const d = new Date();
-    const time = d.toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit", second: st.seconds ? "2-digit" : undefined });
+    const { time, date } = clockText(st.region, st.seconds);
     const m = time.match(/^(.*?)\s?([AP]M)$/i);
     $("#in").innerHTML = `<div class="time" data-tauri-drag-region>${m ? `${m[1]}<small>${m[2]}</small>` : time}</div>` +
-      `<div class="date" data-tauri-drag-region>${d.toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long" })}</div>`;
+      `<div class="date" data-tauri-drag-region>${date}</div>`;
     fit();
   }
 

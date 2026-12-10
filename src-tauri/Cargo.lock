@@ -2762,7 +2762,7 @@ dependencies = [
 
 [[package]]
 name = "pc-dashboard"
-version = "1.0.4"
+version = "1.0.5"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -2784,6 +2784,7 @@ dependencies = [
  "trash",
  "windows",
  "windows-core",
+ "windows-numerics",
  "winreg 0.55.0",
  "x25519-dalek",
 ]

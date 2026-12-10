@@ -29,7 +29,7 @@ pub(crate) fn curl() -> Command {
 }
 
 #[derive(Serialize, Clone)]
-pub struct Release { version: String, date: String, notes: String, size: u64, #[serde(skip)] url: String, #[serde(skip)] sha: String }
+pub struct Release { version: String, title: String, date: String, notes: String, size: u64, #[serde(skip)] url: String, #[serde(skip)] sha: String }
 #[derive(Serialize)]
 pub struct Updates { current: String, newer: bool, releases: Vec<Release> }
 
@@ -38,6 +38,8 @@ fn parse(v: &str) -> Option<[u32; 3]> {
     for (i, p) in v.trim().trim_start_matches(['v', 'V']).split('.').enumerate() { *out.get_mut(i)? = p.parse().ok()?; }
     Some(out)
 }
+/// "v1.0.4 - Deck QR code" -> "Deck QR code"
+fn short(name: &str) -> String { name.split_once(" - ").map_or("", |x| x.1).trim().into() }
 fn current() -> &'static str { env!("CARGO_PKG_VERSION") }
 
 fn github(path: &str) -> Result<serde_json::Value, String> {
@@ -59,7 +61,7 @@ fn latest_file() -> Result<Vec<Release>, String> {
     let sha = r["sha256"].as_str().filter(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit())).ok_or("GitHub could not be reached")?;
     Ok(vec![Release {
         url: format!("https://github.com/{REPO}/releases/download/v{version}/{ASSET}"),
-        version, date: r["date"].as_str().unwrap_or("").into(), notes: r["notes"].as_str().unwrap_or("").into(),
+        version, title: r["title"].as_str().map(short).unwrap_or_default(), date: r["date"].as_str().unwrap_or("").into(), notes: r["notes"].as_str().unwrap_or("").into(),
         size: r["size"].as_u64().ok_or("GitHub could not be reached")?, sha: sha.to_ascii_lowercase(),
     }])
 }
@@ -79,6 +81,7 @@ fn releases() -> Result<Vec<Release>, String> {
         let a = r["assets"].as_array()?.iter().find(|a| a["name"] == ASSET)?;
         Some((parse(tag)?, Release {
             version: tag.trim_start_matches(['v', 'V']).into(),
+            title: r["name"].as_str().map(short).unwrap_or_default(),
             date: r["published_at"].as_str()?.into(),
             notes: r["body"].as_str().unwrap_or("").into(),
             size: a["size"].as_u64()?,
