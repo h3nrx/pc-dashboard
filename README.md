@@ -82,6 +82,8 @@ Task Manager, a clipping tool, a crosshair app, the volume mixer, sticky notes a
 - An old phone or tablet as a remote: scan a QR code, enter your password, done
 - Save clips, live ping of your game, volume per app, to-dos, lock and sleep
 - Swipe between pages, runs in full screen from the home screen, only in your home network
+- Open the Deck in a browser on Steam Deck. Landscape mode puts cards side by side. Use `Page Up` and `Page Down` to switch pages and `↑`, `↓` and `Enter` to use the controls. You can map these keys to the controller in Steam Input.
+- Open Steam Library, Big Picture, File Explorer and Task Manager on the PC, check free drive space and update PC Dashboard
 
 **🎙️ Jarvis (optional)**
 - Voice assistant: hold a key or mouse button and talk

@@ -40,7 +40,7 @@ fn parse(v: &str) -> Option<[u32; 3]> {
 }
 /// "v1.0.4 - Deck QR code" -> "Deck QR code"
 fn short(name: &str) -> String { name.split_once(" - ").map_or("", |x| x.1).trim().into() }
-fn current() -> &'static str { env!("CARGO_PKG_VERSION") }
+pub(crate) fn current() -> &'static str { env!("CARGO_PKG_VERSION") }
 
 fn github(path: &str) -> Result<serde_json::Value, String> {
     let out = curl().args(["--max-time", "30", "-H", "Accept: application/vnd.github+json"])
@@ -134,9 +134,20 @@ fn fetch(app: &AppHandle, event: &str, url: &str, sha: &str, size: u64, to: &Pat
 
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> Result<(), String> {
+    install(app, None).await
+}
+
+pub(crate) fn available_version() -> Result<Option<String>, String> {
+    Ok(releases()?.into_iter().next().filter(is_newer).map(|release| release.version))
+}
+
+pub(crate) async fn install(app: AppHandle, expected_version: Option<String>) -> Result<(), String> {
     blocking(move || {
         let Ok(_one) = BUSY.try_lock() else { return Err("Already downloading".to_string()) };
         let rel = releases()?.into_iter().next().filter(is_newer).ok_or("You already have the newest version")?;
+        if expected_version.as_ref().is_some_and(|version| version != &rel.version) {
+            return Err("A different update is available. Check again.".into());
+        }
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let (new, old) = (exe.with_extension("new"), exe.with_extension("old"));
         fetch(&app, "update-progress", &rel.url, &rel.sha, rel.size, &new)?;

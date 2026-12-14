@@ -26,6 +26,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font: 15px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 body { position: fixed; inset: 0; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+button:focus-visible { outline: 2px solid #8ab4ff; outline-offset: -3px; }
 [hidden] { display: none !important; }
 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 
@@ -48,9 +49,8 @@ header { display: flex; align-items: center; gap: 12px; padding: calc(var(--st) 
 header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 700; flex: 1; }
 .conn { font-size: 12px; color: var(--bad); background: rgba(248,113,113,.12); padding: 5px 10px; border-radius: 99px; }
 .dots { display: flex; gap: 2px; }
-.dots button { width: 22px; height: 28px; display: grid; place-items: center; }
-.dots i { width: 7px; height: 7px; border-radius: 99px; background: rgba(255,255,255,.22); transition: width .25s, background .25s; }
-.dots button.on i { width: 20px; background: #e9ecf0; }
+.dots button { min-height: 36px; border-radius: 10px; padding: 0 8px; color: var(--dim); }
+.dots button[aria-current] { color: var(--text); background: var(--card2); }
 #pages { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 #pages::-webkit-scrollbar { display: none; }
 .page { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow-y: auto; overscroll-behavior-y: contain;
@@ -149,7 +149,32 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
 .power button { height: 92px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .power button svg { width: 26px; height: 26px; }
 .power button:active { background: var(--card2); transform: scale(.97); }
+.tools { display: grid; gap: 12px; }
+.tools button { width: 100%; }
+.tools button:disabled { opacity: .55; }
+.launchers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.launchers button { padding: 10px; text-align: center; }
+.launchers button[aria-disabled="true"] { opacity: .55; }
+.drive { display: grid; gap: 6px; }
+.drive .n { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; }
+.drive .n span { color: var(--dim); }
+.drive meter { width: 100%; }
+.update-status { color: var(--dim); }
+.update-status { margin: 0; font-size: 14px; }
 .out { align-self: center; color: var(--mute); font-size: 14px; padding: 10px; }
+
+@media (max-width: 499px) {
+  header { flex-wrap: wrap; gap: 6px 12px; }
+  .dots { flex: 0 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 720px) and (orientation: landscape) {
+  .wrap { max-width: 1040px; }
+  .gaming-layout, .sound-layout, .pc-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .gaming-layout .hero { grid-row: span 2; }
+  .gaming-layout .hint, .gaming-layout .minis, .pc-layout .two, .pc-layout .out { grid-column: 1 / -1; }
+  .pc-layout .power { align-self: start; }
+  .launchers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 /* sheet + toast */
 #sheet { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: grid; align-items: end; justify-items: center; padding: 16px 16px calc(var(--sb) + 16px); z-index: 5; }
@@ -198,11 +223,11 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
   <header>
     <h2 id="title">Gaming</h2>
     <span class="conn" id="conn" hidden data-t="Offline"></span>
-    <div class="dots" id="dots"></div>
+    <nav class="dots" id="dots" aria-label="PC Deck"></nav>
   </header>
   <main id="pages">
     <section class="page" data-name="Gaming">
-      <div class="wrap">
+      <div class="wrap gaming-layout">
         <div class="hint" id="hint" hidden><div><span data-t="Tip:"></span> <b data-t="Share → Add to Home Screen"></b><span data-t=", then the Deck runs in full screen."></span></div><button id="hint-x" aria-label="close"><svg><use href="#i-x"/></svg></button></div>
         <button class="hero" id="clip"><span class="flash"></span><svg><use href="#i-clip"/></svg><b id="clip-t"></b><small id="clip-s"></small></button>
         <button class="wide" id="rec"><span class="dot"></span><span id="rec-t"></span></button>
@@ -220,7 +245,7 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
     </section>
 
     <section class="page" data-name="Sound">
-      <div class="wrap">
+      <div class="wrap sound-layout">
         <div class="card">
           <div class="np">
             <div class="cover" id="np-cover"><svg><use href="#i-note"/></svg></div>
@@ -240,7 +265,7 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
     </section>
 
     <section class="page" data-name="PC">
-      <div class="wrap">
+      <div class="wrap pc-layout">
         <div class="clock"><b id="clock">--:--</b><span id="date"></span></div>
         <div class="card" id="ev-card" hidden><div class="ev"><i id="ev-c"></i><div><b id="ev-t"></b><span id="ev-w"></span></div></div></div>
         <div class="two">
@@ -253,12 +278,38 @@ header h2 { margin: 0; font-size: 28px; letter-spacing: -.025em; font-weight: 70
             </div>
           </div>
         </div>
+        <div class="card tools">
+          <div class="label" data-t="Dashboard updates"></div>
+          <p class="update-status" id="update-current"></p>
+          <p class="update-status" id="update-status" role="status" hidden></p>
+          <button class="wide" id="update-check" data-t="Check for updates"></button>
+          <button class="wide" id="update-install" hidden></button>
+        </div>
+        <div class="card tools">
+          <div class="label" data-t="Drive storage"></div>
+          <p class="update-status" id="drive-status" role="status" hidden></p>
+          <div class="tools" id="drive-list" hidden></div>
+          <button class="wide" id="drives-check" data-t="Check free space"></button>
+        </div>
         <div class="power">
           <button id="pw-lock"><svg><use href="#i-lock"/></svg><span data-t="Lock"></span></button>
           <button id="pw-sleep"><svg><use href="#i-moon"/></svg><span data-t="Sleep"></span></button>
           <button id="pw-restart"><svg><use href="#i-restart"/></svg><span data-t="Restart"></span></button>
         </div>
         <button class="out" id="logout" data-t="Log out this device"></button>
+      </div>
+    </section>
+    <section class="page" data-name="Apps">
+      <div class="wrap">
+        <div class="card">
+          <div class="label" data-t="Open on the Windows PC"></div>
+          <div class="launchers">
+            <button class="wide" data-app="steam" data-t="Steam Library"></button>
+            <button class="wide" data-app="big-picture" data-t="Steam Big Picture"></button>
+            <button class="wide" data-app="explorer" data-t="File Explorer"></button>
+            <button class="wide" data-app="task-manager" data-t="Task Manager"></button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -288,6 +339,18 @@ const DE = {
   "You can wake it with the keyboard or mouse.": "Du weckst ihn mit Tastatur oder Maus.", "Cancel": "Abbrechen", "Locked": "Gesperrt",
   "Something went wrong": "Etwas hat nicht geklappt", "Logged out": "Abgemeldet",
   "That to-do is gone": "Dieses To-do gibt es nicht mehr", "Clipping is off.": "Clipping ist aus.",
+  "Dashboard updates": "Dashboard-Updates", "Installed version: {version}": "Installierte Version: {version}",
+  "Check for updates": "Nach Updates suchen", "Checking for updates …": "Suche nach Updates …",
+  "Install {version}": "{version} installieren", "Install dashboard update?": "Dashboard-Update installieren?",
+  "The dashboard restarts and ends any active recording. The Deck reconnects automatically.": "Das Dashboard startet neu und beendet eine laufende Aufnahme. Das Deck verbindet sich automatisch wieder.",
+  "Updating the dashboard …": "Dashboard wird aktualisiert …", "You already have the newest version": "Du hast bereits die neueste Version",
+  "A different update is available. Check again.": "Ein anderes Update ist verfügbar. Such erneut nach Updates.",
+  "Already downloading": "Ein Update wird bereits heruntergeladen", "GitHub could not be reached": "GitHub war nicht erreichbar",
+  "Open on the Windows PC": "Auf dem Windows-PC öffnen", "Steam Library": "Steam-Bibliothek",
+  "File Explorer": "Datei-Explorer", "Task Manager": "Task-Manager", "Opening {app} …": "{app} wird geöffnet …",
+  "The app could not be opened.": "Die App konnte nicht geöffnet werden.", "Steam was not found on the PC.": "Steam wurde auf dem PC nicht gefunden.",
+  "Drive storage": "Laufwerke", "Check free space": "Freien Speicher prüfen", "Checking free space …": "Freier Speicher wird geprüft …",
+  "No drives found": "Keine Laufwerke gefunden", "{free} of {total} free": "{free} von {total} frei",
 };
 let lang = (navigator.language || "").toLowerCase().startsWith("de") ? "de" : "en";
 const t = (k, v = {}) => (lang === "de" && DE[k] ? DE[k] : k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? "");
@@ -295,7 +358,9 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll("[data-t]").forEach((e) => (e.textContent = t(e.dataset.t)));
   document.querySelectorAll("[data-ph]").forEach((e) => (e.placeholder = t(e.dataset.ph)));
-  pageTitle();
+  markDot();
+  renderUpdate();
+  renderDrives();
 }
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const buzz = () => { try { navigator.vibrate && navigator.vibrate(12); } catch {} };
@@ -306,9 +371,12 @@ function toast(msg, bad = false) {
 }
 function confirmBox(title, text, yes) {
   return new Promise((res) => {
+    const previous = document.activeElement;
     $("#sh-t").textContent = title; $("#sh-p").textContent = text; $("#sh-yes").textContent = yes; $("#sh-no").textContent = t("Cancel");
     $("#sheet").hidden = false;
-    const done = (v) => { $("#sheet").hidden = true; res(v); };
+    $("#app").inert = true;
+    $("#sh-no").focus();
+    const done = (v) => { $("#sheet").hidden = true; $("#app").inert = false; previous?.focus(); res(v); };
     $("#sh-yes").onclick = () => done(true); $("#sh-no").onclick = () => done(false);
     $("#sheet").onclick = (e) => { if (e.target.id === "sheet") done(false); };
   });
@@ -329,6 +397,109 @@ async function act(a, extra) {
   } catch (e) { if (e.message !== "login") toast(t("Can't reach the PC"), true); return false; }
 }
 
+async function deckRequest(path, body) {
+  const response = await post(path, body);
+  const data = await response.json();
+  if (!response.ok) throw new Error(t(data.error || "Something went wrong"));
+  return data;
+}
+
+let driveList = null, driveMessage = "";
+function renderDrives() {
+  const status = $("#drive-status");
+  status.textContent = t(driveMessage);
+  status.hidden = !driveMessage;
+  const list = $("#drive-list");
+  list.hidden = !driveList?.length;
+  const capacity = (bytes) => `${(bytes / 2 ** 30).toLocaleString(lang, { maximumFractionDigits: 1 })} GiB`;
+  list.innerHTML = (driveList || []).map(({ letter, name, total, free }) => {
+    const label = `${letter}: ${name}`.trim();
+    const space = t("{free} of {total} free", { free: capacity(free), total: capacity(total) });
+    return `<div class="drive"><div class="n"><b>${esc(label)}</b><span>${esc(space)}</span></div>
+      <meter min="0" max="100" value="${Math.min(100, Math.max(0, 100 - pctOf(free, total)))}" aria-label="${esc(`${label} · ${space}`)}"></meter></div>`;
+  }).join("");
+}
+
+$("#drives-check").onclick = async function () {
+  this.disabled = true;
+  driveMessage = "Checking free space …";
+  renderDrives();
+  try {
+    const response = await fetch("/api/drives", { credentials: "same-origin", cache: "no-store" });
+    if (response.status === 401) { showLogin(); return; }
+    if (!response.ok) throw new Error();
+    driveList = (await response.json()).drives;
+    driveMessage = driveList.length ? "" : "No drives found";
+  } catch {
+    driveMessage = "Can't reach the PC";
+  } finally {
+    this.disabled = false;
+    renderDrives();
+  }
+};
+
+document.querySelectorAll("[data-app]").forEach((button) => {
+  button.onclick = async () => {
+    if (button.hasAttribute("aria-disabled")) return;
+    button.setAttribute("aria-disabled", "true");
+    try {
+      if (await act("launch", { app: button.dataset.app })) toast(t("Opening {app} …", { app: t(button.dataset.t) }));
+    } finally { button.removeAttribute("aria-disabled"); }
+  };
+});
+
+let availableVersion = null, updateRequest = false, updateMessage = null;
+function renderUpdate() {
+  const running = S?.update?.running;
+  const current = S?.version;
+  $("#update-current").textContent = current ? t("Installed version: {version}", { version: current }) : "";
+  $("#update-check").disabled = !!running || updateRequest;
+  $("#update-install").hidden = !availableVersion || !!running;
+  $("#update-install").disabled = updateRequest;
+  $("#update-install").textContent = t("Install {version}", { version: availableVersion });
+  const status = $("#update-status");
+  const message = running ? "Updating the dashboard …" : (updateMessage ?? S?.update?.error);
+  const text = message ? t(message) : "";
+  if (status.textContent !== text) status.textContent = text;
+  status.hidden = !message;
+}
+
+$("#update-check").onclick = async () => {
+  updateRequest = true;
+  availableVersion = null;
+  updateMessage = "Checking for updates …";
+  renderUpdate();
+  try {
+    availableVersion = (await deckRequest("/api/update/check")).version;
+    updateMessage = availableVersion ? "" : "You already have the newest version";
+  } catch (e) {
+    updateMessage = e.message === "login" ? "" : (e instanceof TypeError ? "Can't reach the PC" : e.message);
+  } finally {
+    updateRequest = false;
+    renderUpdate();
+  }
+};
+
+$("#update-install").onclick = async () => {
+  const version = availableVersion;
+  if (!version || !(await confirmBox(t("Install dashboard update?"), t("The dashboard restarts and ends any active recording. The Deck reconnects automatically."), t("Install {version}", { version })))) return;
+  updateRequest = true;
+  availableVersion = null;
+  updateMessage = "Updating the dashboard …";
+  renderUpdate();
+  try {
+    await deckRequest("/api/update/install", { version });
+    if (S) S.update = { running: true };
+    updateMessage = null;
+  } catch (e) {
+    updateMessage = e.message === "login" ? "" : (e instanceof TypeError ? "Can't reach the PC" : e.message);
+  } finally {
+    updateRequest = false;
+    renderUpdate();
+    tick();
+  }
+};
+
 let S = null, artKey = "", timer = 0, failing = 0, busy = false;
 async function tick() {
   clearTimeout(timer);
@@ -338,6 +509,7 @@ async function tick() {
     const r = await fetch("/api/state?art=" + encodeURIComponent(artKey), { credentials: "same-origin", cache: "no-store" });
     if (r.status === 401) { busy = false; return showLogin(); }
     const s = await r.json();
+    if (S?.version && s.version && S.version !== s.version) { location.reload(); return; }
     failing = 0; $("#conn").hidden = true;
     if (s.lang && (s.lang === "de" ? "de" : "en") !== lang) { lang = s.lang === "de" ? "de" : "en"; applyLang(); clock(); }
     S = s; render();
@@ -350,10 +522,16 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) tick
 /* ---------- login ---------- */
 function showLogin() {
   clearTimeout(timer);
+  S = null;
+  availableVersion = null;
+  updateMessage = null;
+  driveList = null;
+  driveMessage = "";
+  renderDrives();
   $("#app").hidden = true; $("#login").hidden = false; $("#lg-err").textContent = "";
   setTimeout(() => $("#pw").focus(), 200);
 }
-function showApp() { $("#login").hidden = true; $("#app").hidden = false; layoutDots(); goTo(+localStorage.getItem("deck-page") || 0, false); hint(); tick(); }
+function showApp() { $("#login").hidden = true; $("#app").hidden = false; layoutDots(); goTo(+localStorage.getItem("deck-page") || 0); hint(); tick(); }
 $("#lg").onsubmit = async (e) => {
   e.preventDefault();
   const pw = $("#pw").value;
@@ -372,15 +550,23 @@ $("#logout").onclick = async () => { try { await post("/api/logout"); } catch {}
 const pages = [...document.querySelectorAll(".page")];
 let cur = 0;
 function layoutDots() {
-  $("#dots").innerHTML = pages.map((p) => `<button aria-label="${esc(p.dataset.name)}"><i></i></button>`).join("");
+  $("#dots").innerHTML = pages.map(() => `<button type="button"></button>`).join("");
   [...$("#dots").children].forEach((b, i) => (b.onclick = () => goTo(i)));
   markDot();
 }
-function markDot() { [...$("#dots").children].forEach((b, i) => b.classList.toggle("on", i === cur)); pageTitle(); }
+function markDot() {
+  [...$("#dots").children].forEach((button, i) => {
+    button.textContent = t(pages[i].dataset.name);
+    if (i === cur) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  });
+  pages.forEach((page, i) => { page.inert = i !== cur; });
+  pageTitle();
+}
 function pageTitle() { $("#title").textContent = t(pages[cur]?.dataset.name || ""); }
-function goTo(i, smooth = true) {
+function goTo(i) {
   i = Math.max(0, Math.min(pages.length - 1, i));
-  $("#pages").scrollTo({ left: i * $("#pages").clientWidth, behavior: smooth ? "smooth" : "auto" });
+  $("#pages").scrollTo({ left: i * $("#pages").clientWidth, behavior: "auto" });
   cur = i; markDot(); localStorage.setItem("deck-page", i);
 }
 let scrollT;
@@ -389,7 +575,32 @@ $("#pages").addEventListener("scroll", () => {
   if (i !== cur) { cur = i; markDot(); }
   clearTimeout(scrollT); scrollT = setTimeout(() => localStorage.setItem("deck-page", cur), 200);
 }, { passive: true });
-addEventListener("resize", () => goTo(cur, false));
+addEventListener("resize", () => goTo(cur));
+
+document.addEventListener("keydown", (event) => {
+  if ($("#app").hidden || event.altKey || event.ctrlKey || event.metaKey) return;
+  if (!$("#sheet").hidden) {
+    if (event.key === "Escape") $("#sh-no").click();
+    if (["ArrowLeft", "ArrowRight"].includes(event.key)) {
+      event.preventDefault();
+      $(event.key === "ArrowLeft" ? "#sh-no" : "#sh-yes").focus();
+    }
+    return;
+  }
+  const active = document.activeElement;
+  if (["PageUp", "PageDown"].includes(event.key) || ($("#dots").contains(active) && ["ArrowLeft", "ArrowRight"].includes(event.key))) {
+    event.preventDefault();
+    goTo(cur + (["PageUp", "ArrowLeft"].includes(event.key) ? -1 : 1));
+    $("#dots").children[cur]?.focus();
+  } else if (["ArrowUp", "ArrowDown"].includes(event.key)) {
+    const controls = [...pages[cur].querySelectorAll('button:not(:disabled):not([aria-disabled="true"])')].filter((button) => button.getClientRects().length);
+    if (!controls.length) return;
+    event.preventDefault();
+    const index = controls.indexOf(active);
+    const next = index < 0 && event.key === "ArrowUp" ? controls.length - 1 : index + (event.key === "ArrowUp" ? -1 : 1);
+    (controls[next] || $("#dots").children[cur])?.focus();
+  }
+});
 
 function hint() {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -440,6 +651,7 @@ function render() {
   renderMedia(s.media);
   renderMixer(s.mixer);
   renderPlan(s);
+  renderUpdate();
 }
 
 function renderMedia(m) {

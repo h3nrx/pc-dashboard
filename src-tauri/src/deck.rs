@@ -38,6 +38,13 @@ static RUN: AtomicBool = AtomicBool::new(false);
 static GEN: AtomicU64 = AtomicU64::new(0); // bumps on every start, so an old server loop knows it has to end
 static LAST_ASK: Mutex<Option<Instant>> = Mutex::new(None);
 static PING: Mutex<Option<Value>> = Mutex::new(None);
+static UPDATE: Mutex<DeckUpdate> = Mutex::new(DeckUpdate { running: false, error: None });
+
+#[derive(Serialize)]
+struct DeckUpdate {
+    running: bool,
+    error: Option<String>,
+}
 
 fn now_s() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) }
 fn cfg_path() -> PathBuf { data().join("deck.json") }
@@ -284,6 +291,23 @@ fn handle(mut s: TcpStream, _peer: SocketAddr) -> Option<()> {
                         Err(e) => send_json(&mut s, 400, &json!({ "error": e }), ""),
                     }
                 }
+                "/api/update/check" | "/api/update/install" => {
+                    if authed(&r).is_none() {
+                        send_json(&mut s, 401, &json!({ "error": "login" }), "");
+                        return Some(());
+                    }
+                    let result = match p {
+                        "/api/update/check" => crate::update::available_version().map(|version| json!({ "version": version })),
+                        _ => {
+                            let body: Value = serde_json::from_slice(&r.body).unwrap_or_default();
+                            start_update(body["version"].as_str().unwrap_or(""))
+                        }
+                    };
+                    match result {
+                        Ok(data) => send_json(&mut s, 200, &data, ""),
+                        Err(error) => send_json(&mut s, 400, &json!({ "error": error }), ""),
+                    }
+                }
                 _ => send(&mut s, 404, "text/plain", b"not found", ""),
             }
         }
@@ -292,6 +316,14 @@ fn handle(mut s: TcpStream, _peer: SocketAddr) -> Option<()> {
             *LAST_ASK.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
             let art = r.query.split('&').find_map(|kv| kv.strip_prefix("art=")).unwrap_or("").to_string();
             send_json(&mut s, 200, &snapshot(&art), "");
+        }
+        ("GET", "/api/drives") => {
+            if authed(&r).is_none() {
+                send_json(&mut s, 401, &json!({ "error": "login" }), "");
+                return Some(());
+            }
+            let drives = tauri::async_runtime::block_on(crate::disks());
+            send_json(&mut s, 200, &json!({ "drives": drives }), "");
         }
         _ => send(&mut s, 404, "text/plain", b"not found", ""),
     }
@@ -320,6 +352,21 @@ fn login(s: &mut TcpStream, r: &Req) {
 
 // ---------------------------------------------------------------- what the page shows
 
+fn start_update(version: &str) -> Result<Value, String> {
+    if version.is_empty() || version.len() > 32 { return Err("Check for updates first.".into()); }
+    let app = APP.lock().unwrap_or_else(|e| e.into_inner()).clone().ok_or("Dashboard is not ready")?;
+    let mut status = UPDATE.lock().unwrap_or_else(|e| e.into_inner());
+    if status.running { return Err("Already downloading".into()); }
+    *status = DeckUpdate { running: true, error: None };
+    let version = version.to_owned();
+    tauri::async_runtime::spawn(async move {
+        if let Err(error) = crate::update::install(app, Some(version)).await {
+            *UPDATE.lock().unwrap_or_else(|e| e.into_inner()) = DeckUpdate { running: false, error: Some(error) };
+        }
+    });
+    Ok(json!({ "ok": true }))
+}
+
 fn snapshot(art_known: &str) -> Value {
     let rt = tauri::async_runtime::block_on(async {
         let stats = crate::stats().await;
@@ -347,8 +394,11 @@ fn snapshot(art_known: &str) -> Value {
     let mut events: Vec<&Value> = plan["events"].as_array().map(|a| a.iter().filter(|e| e["date"].as_str().unwrap_or("") >= today.as_str()).collect()).unwrap_or_default();
     events.sort_by_key(|e| (e["date"].as_str().unwrap_or("").to_string(), e["time"].as_str().unwrap_or("").to_string()));
     let next = events.first().map(|e| json!({ "title": e["title"], "date": e["date"], "time": e["time"], "color": e["color"] }));
+    let update = serde_json::to_value(&*UPDATE.lock().unwrap_or_else(|e| e.into_inner())).unwrap_or_default();
     json!({
         "lang": clips["lang"],
+        "version": crate::update::current(),
+        "update": update,
         "today": today,
         "stats": stats,
         "clips": { "on": clips["on"], "active": clips["active"], "recording": clips["recording"], "saving": clips["saving"], "secs": clips["secs"] },
@@ -386,6 +436,7 @@ fn act(v: &Value) -> Result<(), String> {
             t.done = !t.done;
             crate::plan::todos_save(todos).map(|_| ())
         }
+        "launch" => launch(v["app"].as_str().unwrap_or("")),
         "lock" => run("rundll32.exe", &["user32.dll,LockWorkStation"]),
         "sleep" => {
             // first answer the phone, then go to sleep
@@ -395,6 +446,26 @@ fn act(v: &Value) -> Result<(), String> {
         "restart" => run("shutdown.exe", &["/r", "/t", "5"]),
         _ => Err("unknown".into()),
     }
+}
+
+fn launch(app: &str) -> Result<(), String> {
+    let failed = "The app could not be opened.";
+    let (path, args): (PathBuf, &[&str]) = match app {
+        "steam" | "big-picture" => {
+            use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+            let exe: String = RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Software\Valve\Steam")
+                .and_then(|key| key.get_value("SteamExe")).map_err(|_| "Steam was not found on the PC.")?;
+            let path = PathBuf::from(exe);
+            if !path.is_absolute() || !path.is_file() { return Err("Steam was not found on the PC.".into()); }
+            let args: &[&str] = if app == "big-picture" { &["steam://open/bigpicture"] } else { &["steam://open/games"] };
+            (path, args)
+        }
+        "explorer" => (crate::env_path("WINDIR").join("explorer.exe"), &[]),
+        "task-manager" => (crate::env_path("WINDIR").join(r"System32\Taskmgr.exe"), &[]),
+        _ => return Err("unknown".into()),
+    };
+    if !path.is_absolute() { return Err(failed.into()); }
+    Command::new(path).args(args).spawn().map(|_| ()).map_err(|_| failed.into())
 }
 
 fn run(exe: &str, args: &[&str]) -> Result<(), String> {

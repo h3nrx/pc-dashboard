@@ -82,6 +82,8 @@ Task-Manager, ein Clip-Programm, eine Fadenkreuz-App, der Lautstärkemixer, Haft
 - Ein altes Handy oder Tablet als Fernbedienung: QR-Code scannen, Passwort eingeben, fertig
 - Clips speichern, Live-Ping deines Spiels, Lautstärke pro App, To-dos, Sperren und Energie sparen
 - Zwischen Seiten wischen, läuft vom Home-Bildschirm im Vollbild, nur in deinem Heimnetz
+- Auf dem Steam Deck im Browser öffnen. Im Querformat stehen die Karten nebeneinander. Mit `Bild ↑` und `Bild ↓` wechselst du die Seite, mit `↑`, `↓` und `Enter` bedienst du die Aktionen. In Steam Input kannst du diese Tasten auf den Controller legen.
+- Steam-Bibliothek, Big Picture, Datei-Explorer und Task-Manager auf dem PC öffnen, freien Speicher prüfen und PC Dashboard aktualisieren
 
 **🎙️ Jarvis (optional)**
 - Sprachassistent: Taste oder Maustaste halten und sprechen

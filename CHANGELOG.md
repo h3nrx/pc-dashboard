@@ -2,6 +2,24 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.6 - Steam Deck controls · 14 Dec 2026
+
+**Deck**
+- The landscape layout puts controls side by side. Switch pages with Page Up and Page Down and use the arrow keys and Enter to operate the controls.
+- Open Steam Library, Steam Big Picture, File Explorer and Task Manager on the Windows PC.
+- Check the free space on the PC's drives.
+- Check for and install PC Dashboard updates from Deck. When the dashboard restarts, Deck reconnects and reloads the updated page.
+
+<details><summary>Deutsch</summary>
+
+**Deck**
+- Im Querformat stehen die Bedienelemente nebeneinander. Mit Bild ↑ und Bild ↓ wechselst du die Seite. Mit den Pfeiltasten und Enter bedienst du die Aktionen.
+- Öffne Steam-Bibliothek, Steam Big Picture, Datei-Explorer und Task-Manager auf dem Windows-PC.
+- Prüfe den freien Speicher auf den Laufwerken des PCs.
+- Suche und installiere PC-Dashboard-Updates direkt im Deck. Nach dem Neustart des Dashboards verbindet sich das Deck wieder und lädt die aktualisierte Seite.
+
+</details>
+
 ## 1.0.5 - AirPlay and Christmas · 10 Dec 2026
 
 **AirPlay**
