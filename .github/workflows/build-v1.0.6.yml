@@ -1,4 +1,4 @@
-name: Build PC Dashboard 1.0.6
+name: Stage the PC Dashboard 1.0.6 release assets
 
 on:
   push:
@@ -6,26 +6,46 @@ on:
       - codex/build-v1.0.6
 
 permissions:
-  contents: read
+  actions: read
+  contents: write
 
 jobs:
-  windows:
-    runs-on: windows-2022
-    timeout-minutes: 30
+  assets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
-      - name: Check out release source
+      - name: Check out the release notes
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          ref: da51e81fbeff414d747fc8cb5d54f187fb206055
           persist-credentials: false
-      - name: Build Windows executable
-        shell: pwsh
-        run: ./release.ps1 -Version 1.0.6 -BuildOnly
-      - name: Check that the release source stayed clean
-        shell: pwsh
-        run: git diff --exit-code
-      - name: Upload Windows executable
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: pc-dashboard-v1.0.6-windows
-          path: dist/PC-Dashboard.exe
-          if-no-files-found: error
+      - name: Verify the Windows build and stage its assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh run download 49261416114 --repo "$GITHUB_REPOSITORY" --name pc-dashboard-v1.0.6-windows --dir dist
+          printf '%s  %s\n' 33c78982aa5498fa804d159ec78bd7554af8b5aeee52b91ce009d14d6b2e20ad dist/PC-Dashboard.exe | sha256sum --check
+          python - <<'PY'
+          from datetime import datetime, timezone
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+
+          notes = Path('CHANGELOG.md').read_text(encoding='utf-8')
+          notes = notes.split('## 1.0.6 - Steam Deck controls · 14 Dec 2026\n', 1)[1]
+          notes = notes.split('\n## 1.0.5 ', 1)[0].strip() + '\n'
+          exe = Path('dist/PC-Dashboard.exe').read_bytes()
+          info = {
+              'version': '1.0.6',
+              'title': 'v1.0.6 - Steam Deck controls',
+              'date': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+              'size': len(exe),
+              'sha256': sha256(exe).hexdigest(),
+              'notes': notes,
+          }
+          Path('dist/update.json').write_text(json.dumps(info, ensure_ascii=False) + '\n', encoding='utf-8')
+          PY
+          draft=$(gh release view v1.0.6 --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish --jq '.isDraft and .targetCommitish == "da51e81fbeff414d747fc8cb5d54f187fb206055"')
+          test "$draft" = true
+          gh release upload v1.0.6 dist/PC-Dashboard.exe dist/update.json --repo "$GITHUB_REPOSITORY"
