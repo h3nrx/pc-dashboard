@@ -1,0 +1,31 @@
+name: Build PC Dashboard 1.0.6
+
+on:
+  push:
+    branches:
+      - codex/build-v1.0.6
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build Windows executable
+        shell: pwsh
+        run: ./release.ps1 -Version 1.0.6 -BuildOnly
+      - name: Check that the release source stayed clean
+        shell: pwsh
+        run: git diff --exit-code
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: pc-dashboard-v1.0.6-windows
+          path: dist/PC-Dashboard.exe
+          if-no-files-found: error
