@@ -112,6 +112,7 @@ function moveIndicator() {
 }
 function go(page) {
   current = page;
+  document.documentElement.dataset.page = page;
   document.querySelectorAll(".nav").forEach((b) => b.classList.toggle("active", b.dataset.page === page));
   document.querySelectorAll(".page").forEach((p) => p.classList.toggle("show", p.id === page));
   $("#title").textContent = PAGES[page][0];
@@ -216,10 +217,10 @@ function showDrive(i, save = true) {
 
 /* ---------- live stats with sparklines ---------- */
 const HIST = 50, hist = { cpu: [], ram: [], gpu: [] };
-function spark(el, data) {
-  const pts = data.map((v, i) => [(i / (HIST - 1)) * 300, 66 - (v / 100) * 60]);
-  const start = HIST - data.length;
-  const p = pts.map(([x, y], i) => [((start + i) / (HIST - 1)) * 300, y]);
+// n points fill the width, newest on the right; values above max stay at the top
+function spark(el, data, n = HIST, max = 100) {
+  const start = n - data.length;
+  const p = data.map((v, i) => [((start + i) / (n - 1)) * 300, 66 - (Math.min(v, max) / max) * 60]);
   if (p.length < 2) return;
   let d = `M${p[0][0]},${p[0][1]}`;
   for (let i = 1; i < p.length; i++) {               // smooth curve
@@ -228,6 +229,16 @@ function spark(el, data) {
   }
   el.querySelector(".line").setAttribute("d", d);
   el.querySelector(".area").setAttribute("d", d + ` L${p[p.length - 1][0]},70 L${p[0][0]},70 Z`);
+}
+// digits roll like an odometer instead of jumping; other characters stay plain
+function roll(el, text) {
+  if (el.dataset.v === text) return;
+  el.dataset.v = text;
+  el.setAttribute("aria-label", text);
+  const chars = [...text], dig = (c) => c >= "0" && c <= "9";
+  if (el.children.length !== chars.length || chars.some((c, i) => dig(c) !== el.children[i].classList.contains("rd")))
+    el.innerHTML = chars.map((c) => (dig(c) ? `<span class="rd" aria-hidden="true"><span>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9</span></span>` : `<span aria-hidden="true">${esc(c)}</span>`)).join("");
+  chars.forEach((c, i) => { const k = el.children[i]; if (dig(c)) k.firstChild.style.transform = `translateY(${-c * 10}%)`; else k.textContent = c; });
 }
 function push(key, v) {
   if (!hist[key].length) hist[key] = Array(HIST - 1).fill(v);   // start as a full-width line
@@ -249,7 +260,8 @@ async function tick() {
     push("cpu", s.cpu); push("ram", ram);
     const set = (id, val, sub, key) => {
       const el = $(id);
-      el.querySelector(".s-val").textContent = val;
+      roll(el.querySelector(".s-val"), val);
+      el.classList.toggle("hot", hist[key].at(-1) >= 90);      // the curve turns warm under heavy load
       if (sub != null) el.querySelector(".s-sub").textContent = sub;
       spark(el.querySelector(".spark"), hist[key]);
     };
@@ -687,7 +699,7 @@ function showClipState(s) {
   $("#c-save span").textContent = s.saving ? "Saving …" : "Save clip";
   // recording
   $("#m-rec").classList.toggle("is-rec", rec);
-  $("#c-rectime").textContent = rec ? clock(s.recording) : "";
+  $("#c-recbig").textContent = rec ? clock(s.recording) : "";
   $("#c-recsub").textContent = rec ? "Recording now" : "Records until you stop it";
   $("#c-rec").classList.toggle("rec", rec);
   $("#c-rec span").textContent = rec ? "Stop recording" : "Start recording";
@@ -895,6 +907,30 @@ document.querySelectorAll("#c-filter button").forEach((b) => (b.onclick = () => 
   document.querySelectorAll("#c-filter button").forEach((x) => x.classList.toggle("on", x === b));
   loadClips().catch(console.error);
 }));
+// resting the mouse on a clip plays it silently in its thumbnail
+{
+  let on = null, wait = 0, vid = null;
+  const stop = () => {
+    clearTimeout(wait); on = null;
+    if (vid) { vid.pause(); vid.removeAttribute("src"); vid.load(); vid.remove(); vid = null; }    // lets go of the file
+  };
+  $("#c-grid").addEventListener("pointerover", (e) => {
+    const b = e.target.closest(".clip");
+    if (b === on) return;
+    stop();
+    if (!b) return;
+    on = b;
+    wait = setTimeout(() => {
+      const c = clips[+b.dataset.i];
+      if (!c || on !== b) return;
+      vid = Object.assign(document.createElement("video"), { muted: true, loop: true, playsInline: true, className: "prev", src: T.core.convertFileSrc(c.path) });
+      b.querySelector(".th").append(vid);
+      vid.play().catch(() => {});
+    }, 450);
+  });
+  $("#c-grid").addEventListener("pointerleave", stop);
+  $("#c-grid").addEventListener("pointerdown", stop);
+}
 function openPlayer(c) {
   playing = c;
   $("#p-name").textContent = clipDate(c.time);

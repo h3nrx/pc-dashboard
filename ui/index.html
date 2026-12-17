@@ -85,6 +85,7 @@
 </svg>
 
 <div class="bgimg"></div>
+<div class="coverbg" id="coverbg"></div>
 <div class="ambient"><i></i><i></i><i></i></div>
 
 <canvas id="fx" width="1180" height="760"></canvas>
@@ -265,7 +266,8 @@
               <button class="btn chrome" id="c-save" disabled><svg><use href="#i-film"/></svg><span>Save clip</span></button></div>
           </div>
           <div class="card mode" id="m-rec">
-            <div class="mo-top"><svg class="mo-ic"><use href="#i-rec"/></svg><div class="cb-state"><b><span>Long recording</span> <em id="c-rectime"></em></b><span id="c-recsub">Records until you stop it</span></div></div>
+            <div class="mo-top"><svg class="mo-ic"><use href="#i-rec"/></svg><div class="cb-state"><b><span>Long recording</span></b><span id="c-recsub">Records until you stop it</span></div></div>
+            <b class="rec-big" id="c-recbig"></b>
             <div class="mo-row last"><span class="mo-l">Hotkey</span><button class="keycap" data-key="rec_hotkey" title="Click, then press the new key. Backspace = no key.">F10</button>
               <button class="btn" id="c-rec"><svg><use href="#i-rec"/></svg><span>Start recording</span></button></div>
           </div>
@@ -348,7 +350,7 @@
           <button class="btn chrome" type="submit">Add</button>
         </form>
         <div class="td-sum" id="td-sum"></div>
-        <div class="td-groups" id="td-list"></div>
+        <div id="td-list"></div>
         <div class="card td-donecard" id="td-donecard" hidden>
           <div class="td-donehead"><button class="td-toggle" id="td-toggle"><svg><use href="#i-right"/></svg><b>Done</b><span id="td-donen"></span></button><button class="btn ghost" id="td-clear">Delete done</button></div>
           <div class="td-rows" id="td-done" hidden></div>

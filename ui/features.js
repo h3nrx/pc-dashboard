@@ -47,7 +47,7 @@ applyHidden = function (list) {
 const _go = go;
 go = function (page) {
   _go(page);
-  if (page === "gaming") { crossLoad(); pingTick(); }
+  if (page === "gaming") { crossLoad(); crossBackdrop(); pingTick(); }
   if (page === "sound") { nowTick(); volTick(true); }
   if (page === "notes") notesLoad();
   if (page === "airplay") apLoad();
@@ -86,6 +86,14 @@ function crossShow(c) {
   if (keyWait !== $("#s-key-cross")) $("#s-key-cross").textContent = c.hotkey || "None";
 }
 async function crossLoad() { try { crossShow(await invoke("cross_get")); } catch (e) { console.error(e); } }
+// the preview shows the crosshair over your newest clip, so you see it on a real game
+async function crossBackdrop() {
+  try {
+    const c = (await invoke("clips_list")).find((x) => x.thumb);
+    $("#x-prev").style.backgroundImage = c ? `url("${T.core.convertFileSrc(c.thumb)}")` : "";
+    $("#x-prev").classList.toggle("pic", !!c);
+  } catch (e) { console.error(e); }
+}
 let xTimer = null;
 async function crossSet(patch, now = true) {
   if (!xc) return;
@@ -114,7 +122,7 @@ function pingRows() {
     <div class="row ping" data-h="${esc(p.host)}" data-named="${p.name ? 1 : ""}">
       <span class="dot"></span>
       <div class="main"><div class="name">${esc(p.name || p.host)}</div><div class="sub">${p.name ? esc(p.host) : ""}<span class="pst"></span></div></div>
-      <div class="pbar"><i></i></div>
+      <svg class="spark pspark" viewBox="0 0 300 70" preserveAspectRatio="none"><path class="area"/><path class="line"/></svg>
       <b class="ms">–</b>
       <button class="icon-btn rm" title="Remove">${icon("i-close")}</button>
     </div>`).join("") : `<div class="empty">Add a server to see its ping.</div>`;
@@ -147,9 +155,9 @@ async function pingTick() {
       row.querySelector(".dot").className = "dot " + cls;
       row.querySelector(".ms").className = "ms " + cls;
       row.querySelector(".ms").textContent = r.ms == null ? "no answer" : r.ms + " ms";
-      const bar = row.querySelector(".pbar i");
-      bar.style.width = r.ms == null ? "100%" : Math.min(100, (r.ms / 200) * 100) + "%";
-      bar.style.background = `var(--${cls === "good" ? "ok" : cls === "mid" ? "warn" : "bad-c"})`;
+      const sp = row.querySelector(".pspark");
+      sp.setAttribute("class", "spark pspark " + cls);
+      spark(sp, h.map((ms) => ms ?? 200), 15, 200);           // no answer counts as very slow
       if (ok.length > 2) {
         const avg = ok.reduce((a, b) => a + b, 0) / ok.length;
         const jit = ok.slice(1).reduce((a, b, i) => a + Math.abs(b - ok[i]), 0) / (ok.length - 1);
@@ -174,9 +182,37 @@ function nowShow(n) {
   const art = $("#np-art");
   art.classList.toggle("pic", !!n?.art);
   art.style.backgroundImage = n?.art ? `url("${n.art}")` : "";
+  coverLook(n?.art || "");
   $("#np-toggle").innerHTML = icon(n?.playing ? "i-pause" : "i-play");
   $("#np-prev").disabled = !n?.can_prev; $("#np-next").disabled = !n?.can_next; $("#np-toggle").disabled = !n;
   nowFrame();
+}
+// the cover becomes the blurred background of the page, and its strongest colour tints the controls
+let coverUrl = null;
+function coverLook(url) {
+  if (url === coverUrl) return;
+  coverUrl = url;
+  document.documentElement.classList.toggle("has-cover", !!url);
+  $("#coverbg").style.backgroundImage = url ? `url("${url}")` : "";
+  $("#sound").classList.remove("tinted");
+  if (!url) return;
+  const img = new Image();
+  img.onload = () => {
+    if (url !== coverUrl) return;
+    const c = document.createElement("canvas"); c.width = c.height = 24;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 24, 24);
+    const px = x.getImageData(0, 0, 24, 24).data;
+    let r = 0, g = 0, b = 0, w = 0;
+    for (let i = 0; i < px.length; i += 4) {                // colourful, not too dark pixels count most
+      const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]);
+      const k = ((mx - mn) / 255) ** 2 * (mx / 255);
+      r += px[i] * k; g += px[i + 1] * k; b += px[i + 2] * k; w += k;
+    }
+    if (w < 2) return;                                     // grey cover: keep the chrome look
+    $("#sound").style.setProperty("--ac", `rgb(${r / w | 0} ${g / w | 0} ${b / w | 0})`);
+    $("#sound").classList.add("tinted");
+  };
+  img.src = url;
 }
 function nowFrame() {
   if (!np) return;
@@ -205,7 +241,7 @@ function volRow(a, master) {
   const ic = master ? `<div class="app-ic">${icon("i-volume")}</div>` : a.key === "system" ? `<div class="app-ic">${icon("i-monitor")}</div>` : appIcon({ icon: a.path, name: a.name });
   return `<div class="row vol${master ? " master" : ""}" data-k="${esc(a.key)}">
     ${ic}
-    <div class="main"><div class="name raw" title="${esc(a.name)}">${esc(a.name)}</div></div>
+    <div class="main"><div class="name raw" title="${esc(a.name)}">${esc(a.name)}</div><div class="lvl"><i></i></div></div>
     <input type="range" class="rng" min="0" max="100" step="1">
     <b class="rv"></b>
     <button class="icon-btn mute" title="Mute">${icon("i-volume")}</button>
@@ -253,6 +289,19 @@ function volSend(key, v, now) {
 }
 async function volTick(force) { if (!visible("sound") && !force) return; try { volShow(await invoke("volume_list")); } catch (e) { console.error(e); } }
 setInterval(volTick, 2000);
+// level bars: how loud every app is right now
+let lvlBusy = false;
+setInterval(async () => {
+  if (!visible("sound") || lvlBusy) return;
+  lvlBusy = true;
+  try {
+    for (const [k, peak] of await invoke("volume_levels")) {
+      const bar = document.querySelector(`#v-list .vol[data-k="${CSS.escape(k)}"] .lvl i`);
+      if (bar) bar.style.width = Math.sqrt(peak) * 100 + "%";
+    }
+  } catch (e) { console.error(e); }
+  lvlBusy = false;
+}, 150);
 
 /* ================= NOTES ================= */
 const NCOL = { graphite: "#a3a8b3", amber: "#f2c14e", mint: "#6fd6a8", sky: "#6cb6ff", rose: "#ff8fab", violet: "#b49cff" };
