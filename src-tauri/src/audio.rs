@@ -3,7 +3,7 @@ use crate::blocking;
 use serde::Serialize;
 use windows::core::{Interface, GUID};
 use windows::Win32::Foundation::{CloseHandle, S_OK};
-use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
 use windows::Win32::Media::Audio::*;
 use windows::Win32::System::Com::*;
 use windows::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
@@ -52,7 +52,7 @@ pub fn pretty(stem: &str) -> String {
     })
 }
 
-struct Sess { key: String, path: String, vol: ISimpleAudioVolume, playing: bool }
+struct Sess { key: String, path: String, vol: ISimpleAudioVolume, meter: Option<IAudioMeterInformation>, playing: bool }
 
 unsafe fn speakers() -> windows::core::Result<IMMDevice> {
     let en: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
@@ -69,9 +69,10 @@ unsafe fn sessions(dev: &IMMDevice) -> windows::core::Result<Vec<Sess>> {
         if state == AudioSessionStateExpired { continue; }
         let Ok(c2) = c.cast::<IAudioSessionControl2>() else { continue };
         let Ok(vol) = c.cast::<ISimpleAudioVolume>() else { continue };
+        let meter = c.cast::<IAudioMeterInformation>().ok();
         let playing = state == AudioSessionStateActive;
         if c2.IsSystemSoundsSession() == S_OK {
-            out.push(Sess { key: "system".into(), path: String::new(), vol, playing });
+            out.push(Sess { key: "system".into(), path: String::new(), vol, meter, playing });
             continue;
         }
         let pid = c2.GetProcessId().unwrap_or(0);
@@ -79,7 +80,7 @@ unsafe fn sessions(dev: &IMMDevice) -> windows::core::Result<Vec<Sess>> {
         let path = exe_of(pid);
         let stem = std::path::Path::new(&path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
         if stem.is_empty() { continue; }
-        out.push(Sess { key: stem.to_lowercase(), path, vol, playing });
+        out.push(Sess { key: stem.to_lowercase(), path, vol, meter, playing });
     }
     Ok(out)
 }
@@ -115,6 +116,25 @@ fn read() -> Result<Mixer, String> {
 
 #[tauri::command]
 pub async fn volume_list() -> Result<Mixer, String> { blocking(read).await }
+
+/// how loud the speakers and every program are right now (0..1), for the level bars on the Sound page
+#[tauri::command]
+pub async fn volume_levels() -> Result<Vec<(String, f32)>, String> {
+    blocking(|| {
+        com();
+        unsafe {
+            let dev = speakers().map_err(|e| e.to_string())?;
+            let ep: IAudioMeterInformation = dev.Activate(CLSCTX_ALL, None).map_err(|e| e.to_string())?;
+            let mut out = vec![("master".to_string(), ep.GetPeakValue().unwrap_or(0.0))];
+            for s in sessions(&dev).map_err(|e| e.to_string())? {
+                let peak = s.meter.and_then(|m| m.GetPeakValue().ok()).unwrap_or(0.0);
+                match out.iter_mut().find(|(k, _)| *k == s.key) { Some(e) => e.1 = e.1.max(peak), None => out.push((s.key, peak)) }
+            }
+            Ok(out)
+        }
+    })
+    .await
+}
 
 /// key "master" is the whole PC, anything else one program
 #[tauri::command]

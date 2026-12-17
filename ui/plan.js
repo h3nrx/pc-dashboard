@@ -102,12 +102,13 @@ function tdRender() {
     ["", "Later", (t) => t.due > t7],
     ["", "No date", (t) => !t.due],
   ];
+  // one list; the group titles stick to the top while you scroll
   const html = groups.map(([cls, name, f]) => {
     const list = open.filter(f);
     if (!list.length) return "";
-    return `<div class="card td-group"><div class="td-gh ${cls}"><i></i>${esc(tr(name))}<em>${list.length}</em></div><div class="td-rows">${list.map(tdRow).join("")}</div></div>`;
+    return `<section class="td-sec"><div class="td-gh ${cls}"><i></i>${esc(tr(name))}<em>${list.length}</em></div><div class="td-rows">${list.map(tdRow).join("")}</div></section>`;
   }).join("");
-  $("#td-list").innerHTML = html || `<div class="card td-empty"><div class="big">${svgI("i-todo")}</div><b>${esc(tr(done.length ? "All done" : "Nothing to do yet"))}</b><span>${esc(tr(done.length ? "Enjoy the free time." : "Type a to-do above and press Enter."))}</span></div>`;
+  $("#td-list").innerHTML = html ? `<div class="card td-group">${html}</div>` : `<div class="card td-empty"><div class="big">${svgI("i-todo")}</div><b>${esc(tr(done.length ? "All done" : "Nothing to do yet"))}</b><span>${esc(tr(done.length ? "Enjoy the free time." : "Type a to-do above and press Enter."))}</span></div>`;
   // summary
   const todayAll = pl.todos.filter((t) => t.due === t0 || (t.done && t.done_at && dstr(new Date(t.done_at)) === t0));
   const todayDone = todayAll.filter((t) => t.done).length;
@@ -135,8 +136,10 @@ function tdWire(root) {
     const id = row.dataset.id, t = pl.todos.find((x) => x.id === id);
     if (!t) return;
     if (e.target.closest(".td-check")) {
-      row.classList.toggle("done", !t.done); row.classList.add("leaving");
-      setTimeout(() => tdSet(id, { done: !t.done, done_at: t.done ? 0 : Date.now() }), 260);
+      // the tick draws itself and the text gets struck through, then the row slides away
+      row.classList.toggle("done", !t.done);
+      setTimeout(() => row.classList.add("leaving"), 380);
+      setTimeout(() => tdSet(id, { done: !t.done, done_at: t.done ? 0 : Date.now() }), 640);
     } else if (e.target.closest(".bell")) tdSet(id, { remind: !t.remind });
     else if (e.target.closest(".del")) {
       row.classList.add("leaving");

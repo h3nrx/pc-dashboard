@@ -973,7 +973,7 @@ fn main() {
             clips::clips_delete, clips::clips_copy, clips::clips_show, clips::clips_folder, clips::clips_strip, clips::clips_edit, clips::clips_edit_stop,
             first_show, app_autostart, app_lang,
             update::updates_check, update::update_install, update::recorder_install,
-            audio::volume_list, audio::volume_set, media::media_now, media::media_cmd, net::ping_hosts,
+            audio::volume_list, audio::volume_levels, audio::volume_set, media::media_now, media::media_cmd, net::ping_hosts,
             overlay::cross_get, overlay::cross_set, overlay::notes_list, overlay::note_get, overlay::note_new,
             overlay::note_save, overlay::note_delete, overlay::notes_ghost, overlay::notes_key,
             downloads::downloads_state, downloads::downloads_sort, downloads::downloads_undo,

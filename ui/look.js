@@ -16,6 +16,7 @@ function setLook(name, fx) {
   document.querySelectorAll("#look-grid .look").forEach((b) => b.classList.toggle("on", b.dataset.look === name));
   const own = document.querySelector("#lk-own"); if (own) own.hidden = name !== "custom";
   if (name === "winter" && fx) garland(); else document.querySelector("#lights").innerHTML = "";
+  measureBright();
   look.parts = spawn();
   sleigh.t = -5;
   cancelAnimationFrame(look.raf);
@@ -190,5 +191,26 @@ function setOwnPic(path) {
   ownPic = path ? window.__TAURI__.core.convertFileSrc(path) : null;
   document.documentElement.style.setProperty("--own", ownPic ? `url('${ownPic}')` : "none");
   lookTiles();
+  measureBright();
+}
+// how bright the picture is behind the cards; a bright one gets darker glass (class "bright")
+function measureBright() {
+  const root = document.documentElement;
+  const src = look.name === "custom" ? ownPic : look.name === "chrome" ? null : `bg/${look.name}.jpg`;
+  root.classList.remove("bright");
+  measureBright.src = src;
+  if (!src) return;
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    if (measureBright.src !== src) return;               // the look changed meanwhile
+    const c = document.createElement("canvas"); c.width = c.height = 16;
+    const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, 16, 16);
+    const px = x.getImageData(0, 0, 16, 16).data;
+    let lum = 0;
+    for (let i = 0; i < px.length; i += 4) lum += 0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2];
+    root.classList.toggle("bright", lum / (px.length / 4) / 255 > 0.42);
+  };
+  img.src = src;
 }
 lookTiles();
