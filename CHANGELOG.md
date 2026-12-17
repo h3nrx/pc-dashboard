@@ -2,6 +2,60 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.7 - New design · 17 Dec 2026
+
+**Overview**
+- Jarvis gets more room. The shortcut tiles at the bottom are compact pills now.
+- CPU, memory and GPU numbers roll when they change. Above 90 % the value and its line turn warm orange.
+
+**Sound**
+- The album cover of the current song fills the background, blurred, and the page takes its colour from the cover.
+- Every app shows a live level bar under its name.
+
+**Clips**
+- While a long recording runs, a light runs around the red border and a big timer counts up.
+- Rest the mouse on a clip to see a silent preview.
+
+**Gaming**
+- The crosshair preview sits on a picture from your newest clip.
+- Each ping server shows its last 30 seconds as a live curve in traffic-light colours.
+
+**Calendar and to-dos**
+- Every event in the month view is a coloured bar.
+- To-dos are one list whose headings stay on top while you scroll. Checking one off draws the tick and strikes the text through.
+- On bright backgrounds cards get darker, so text stays readable.
+
+**Look**
+- Headings and numbers use the Geist font.
+
+<details><summary>Deutsch</summary>
+
+**Übersicht**
+- Jarvis bekommt mehr Platz. Die Kacheln unten sind jetzt kompakte Pillen.
+- Die Werte von CPU, Arbeitsspeicher und GPU rollen, wenn sie sich ändern. Über 90 % werden Wert und Linie warm-orange.
+
+**Sound**
+- Das Albumcover des aktuellen Songs füllt verschwommen den Hintergrund, und die Seite übernimmt seine Farbe.
+- Jede App zeigt unter ihrem Namen einen Live-Pegel.
+
+**Clips**
+- Während einer langen Aufnahme läuft ein Licht um den roten Rand, und ein großer Timer zählt hoch.
+- Halte die Maus über einen Clip, um eine stumme Vorschau zu sehen.
+
+**Gaming**
+- Die Fadenkreuz-Vorschau liegt auf einem Bild aus deinem neuesten Clip.
+- Jeder Ping-Server zeigt die letzten 30 Sekunden als Live-Kurve in Ampelfarben.
+
+**Kalender und To-dos**
+- Jeder Termin in der Monatsansicht ist ein farbiger Balken.
+- Die To-dos sind eine Liste, deren Überschriften beim Scrollen oben bleiben. Beim Abhaken zeichnet sich der Haken und der Text wird durchgestrichen.
+- Auf hellen Hintergründen werden die Karten dunkler, damit der Text lesbar bleibt.
+
+**Aussehen**
+- Überschriften und Zahlen nutzen die Schrift Geist.
+
+</details>
+
 ## 1.0.6 - Steam Deck controls · 14 Dec 2026
 
 **Deck**
