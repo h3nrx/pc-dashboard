@@ -118,12 +118,12 @@ mod tests {
         // key exchange: client encrypts with iv+1, server answers with iv+2
         let (gk, mut iv) = gcm_keys(&key);
         let gcm = Gcm16::new(&gk.into());
-        iv[15] += 1;
+        iv[15] = iv[15].wrapping_add(1);
         let mut epk = [7u8; 32].to_vec();
         let tag = gcm.encrypt_in_place_detached((&iv).into(), b"", &mut epk).unwrap();
         let (client, mine, t) = confirm(&key, &epk, &tag, &[9u8; 32]).expect("tag must check out");
         assert_eq!(client, [7u8; 32]);
-        iv[15] += 1;
+        iv[15] = iv[15].wrapping_add(1);
         let mut back = mine.clone();
         gcm.decrypt_in_place_detached((&iv).into(), b"", &mut back, t.as_slice().into()).unwrap();
         assert_eq!(back, [9u8; 32].to_vec());
