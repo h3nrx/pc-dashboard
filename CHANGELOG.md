@@ -2,6 +2,20 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.0.8 - Remove your mic from clips · 24 Dec 2026
+
+**Clips**
+- Remove your microphone from a finished clip: open the clip and click "Remove mic". You get a copy with only the PC sound, the original stays.
+- Works for clips recorded with the microphone on, from this version on. You can still remove it after cutting a clip.
+
+<details><summary>Deutsch</summary>
+
+**Clips**
+- Entferne dein Mikrofon aus einem fertigen Clip: Clip öffnen und auf „Mikro entfernen“ klicken. Du bekommst eine Kopie nur mit dem PC-Sound, das Original bleibt.
+- Das geht bei Clips, die ab dieser Version mit eingeschaltetem Mikrofon aufgenommen werden, auch noch nach dem Schneiden.
+
+</details>
+
 ## 1.0.7 - New design · 17 Dec 2026
 
 **Overview**
