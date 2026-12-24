@@ -937,6 +937,8 @@ function openPlayer(c) {
   $("#p-sub").textContent = `${clock(c.secs)} · ${gb(c.size)}`;
   $("#p-video").src = T.core.convertFileSrc(c.path);
   $("#player").classList.add("open");
+  $("#p-mic").hidden = true;
+  invoke("clips_has_mic", { name: c.name }).then((yes) => { if (playing === c) $("#p-mic").hidden = !yes; }).catch(console.error);
   $("#p-video").play().catch(() => {});
 }
 function closePlayer() {
@@ -950,6 +952,19 @@ $("#p-close").onclick = closePlayer;
 $("#player").onclick = (e) => { if (e.target.id === "player") closePlayer(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") ed.on ? (ed.saving || edClose()) : closePlayer(); });
 $("#p-copy").onclick = async () => { try { await invoke("clips_copy", { name: playing.name }); toast("Copied. Paste it into Discord with Ctrl + V."); } catch (e) { toast(String(e), true); } };
+// takes your voice out of a finished clip; the original stays
+$("#p-mic").onclick = async () => {
+  const b = $("#p-mic"), c = playing;
+  b.disabled = true; b.querySelector("span").textContent = "Removing …";
+  try {
+    const name = await invoke("clips_remove_mic", { name: c.name });
+    toast("Saved as a new clip without your mic");
+    await loadClips();
+    const n = clips.find((x) => x.name === name);
+    if (n && playing === c && !ed.on) openPlayer(n);
+  } catch (e) { toast(String(e), true); }
+  b.disabled = false; b.querySelector("span").textContent = "Remove mic";
+};
 $("#p-show").onclick = () => invoke("clips_show", { name: playing.name }).catch((e) => toast(String(e), true));
 $("#p-del").onclick = async () => {
   const c = playing;

@@ -22,6 +22,7 @@
 - Long recordings with `F10`, main screen with sound, optional microphone
 - Uses the graphics card (NVIDIA, AMD or Intel), CPU only as a last resort
 - Simple editor: trim, split, delete or mute parts, undo
+- Remove your microphone from a finished clip (clips recorded with the microphone on, from this version on)
 
 ### Sound
 

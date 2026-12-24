@@ -536,7 +536,7 @@
         <div class="card">
           <div class="card-head"><div><h3>Recording settings</h3><p>For clips and long recordings</p></div></div>
           <div class="list">
-            <div class="row set"><div class="main"><div class="name">Microphone</div><div class="sub">Records your voice along with the PC sound</div></div><button class="sw" data-set="mic" aria-label="on/off"></button></div>
+            <div class="row set"><div class="main"><div class="name">Microphone</div><div class="sub">Records your voice along with the PC sound. You can remove it from a clip later</div></div><button class="sw" data-set="mic" aria-label="on/off"></button></div>
             <div class="row set"><div class="main"><div class="name">Sound when saved</div><div class="sub">Short tone, so you know it worked</div></div><button class="sw" data-set="sound" aria-label="on/off"></button></div>
             <div class="row set"><div class="main"><div class="name">Frames per second</div><div class="sub">60 is smoother, 30 makes smaller files</div></div><div class="seg" data-seg="fps"><button data-v="30">30</button><button data-v="60">60</button></div></div>
             <div class="row set"><div class="main"><div class="name">Quality</div><div class="sub">Higher looks better but needs more space</div></div><div class="seg" data-seg="quality"><button data-v="0">Small</button><button data-v="1">Normal</button><button data-v="2">High</button></div></div>
@@ -594,6 +594,7 @@
     <div class="p-foot">
       <div class="p-info"><b id="p-name"></b><span id="p-sub"></span></div>
       <button class="btn" id="p-cut"><svg><use href="#i-cut"/></svg>Cut</button>
+      <button class="btn" id="p-mic" title="Saves a copy with only the PC sound" hidden><svg><use href="#i-mic"/></svg><span>Remove mic</span></button>
       <button class="btn" id="p-copy"><svg><use href="#i-copy"/></svg>Copy</button>
       <button class="btn" id="p-show"><svg><use href="#i-folder"/></svg>Show file</button>
       <button class="btn" id="p-del"><svg><use href="#i-trash"/></svg>Delete</button>
