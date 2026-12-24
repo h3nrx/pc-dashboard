@@ -469,7 +469,7 @@ function jState(s) {
   const ready = jv.status?.running;
   if (!jv.status) return;
   if (!jv.status.running && !jv.status.python) return chip("warn", "Needs Python");
-  if (!jv.status.groq) return chip("warn", "Needs API keys");
+  if (!jv.status.ready) return chip("warn", "Not set up");
   if (!ready) return chip("warn", "Offline");
   chip("on" + (s !== "idle" ? " busy" : ""), { idle: "Online", listening: "Listening", thinking: "Thinking", speaking: "Speaking" }[s]);
 }
@@ -481,13 +481,13 @@ function jHint() {
   if (!idle) return;
   idle.textContent = jv.status?.running
     ? holdText(jv.status.talk || jv.button)
-    : jv.status?.groq && jv.status?.python ? "Jarvis is starting …" : "Click here to set up Jarvis.";
+    : jv.status?.ready && jv.status?.python ? "Jarvis is starting …" : "Click here to set up Jarvis.";
 }
 
 async function jarvisRefresh(autostart) {
   try {
     let s = await invoke("jarvis_status");
-    if (!s.running && autostart && s.python && s.groq && !cs?.hidden.includes("jarvis")) {
+    if (!s.running && autostart && s.python && s.ready && !cs?.hidden.includes("jarvis")) {
       jv.status = s; jState("idle"); chip("warn busy", "Starting …");
       try { s = await invoke("jarvis_start"); } catch (e) { toast(String(e), true); }
     }
@@ -569,7 +569,7 @@ async function handleTalk(blob, ms) {
   jv.busy = false; jState("idle");
 }
 async function say(text) {
-  if (!jv.status?.eleven) return;          // no voice key: text only
+  if (!jv.status?.speaks) return;          // no voice: text only
   const r = await post("/jarvis/speak", { text });
   if (!r.ok) { const e = await r.json().catch(() => ({})); jLine("err", e.error || "Voice failed"); return; }
   const ctx = audioCtx(); await ctx.resume();
@@ -639,7 +639,93 @@ let lang = "en";
 function setLang(v) { lang = v; document.querySelectorAll("#k-lang button").forEach((b) => b.classList.toggle("on", b.dataset.v === v)); }
 document.querySelectorAll("#k-lang button").forEach((b) => (b.onclick = () => setLang(b.dataset.v)));
 document.querySelectorAll("#keys .lnk").forEach((b) => (b.onclick = () => invoke("open_url", { url: b.dataset.url }).catch((e) => toast(String(e), true))));
-function closeKeys() { $("#keys").classList.remove("open"); $("#k-groq").value = $("#k-eleven").value = ""; }
+function closeKeys() { $("#keys").classList.remove("open"); $("#k-groq").value = $("#k-eleven").value = $("#k-token").value = ""; }
+
+/* what runs where: each part is either on this PC (downloaded on its own) or online */
+const PARTS = ["brain", "ears", "voice", "calls"], PART_NAME = { brain: "Brain", ears: "Ears", voice: "Voice" };
+const pick = { brain: "groq", ears: "groq", voice: "elevenlabs" };
+let partBusy = "", callPlan = false;
+const partEl = (p) => document.querySelector(`#keys [data-part="${p}"]`);
+const havePart = (p) => !!jv.status?.have?.[PARTS.indexOf(p)];
+function showParts() {
+  const s = jv.status || {};
+  for (const p of PARTS) {
+    const el = partEl(p), load = partBusy === p;
+    if (p !== "calls") {
+      el.querySelectorAll(".seg button").forEach((b) => b.classList.toggle("on", b.dataset.v === pick[p]));
+      el.classList.toggle("off", pick[p] !== "local");
+    }
+    el.classList.toggle("have", havePart(p) && !load);
+    el.classList.toggle("loading", load);
+    const b = el.querySelector(".p-get");
+    b.textContent = load ? "Stop" : "Download";
+    b.disabled = !load && (!!partBusy || !s.python);
+  }
+  $("#k-f-groq").hidden = pick.brain !== "groq" && pick.ears !== "groq";
+  $("#k-f-eleven").hidden = pick.voice !== "elevenlabs";
+  const calls = havePart("calls");
+  $("#k-line").hidden = !calls;
+  $("#k-ready").hidden = $("#k-planrow").hidden = !s.friend;
+  document.querySelector(".k-tok").hidden = !!s.friend;
+  $("#k-friend").textContent = s.friend || "";
+  $("#k-plan").classList.toggle("on", callPlan);
+}
+document.querySelectorAll("#keys .part .seg button").forEach((b) => (b.onclick = () => { pick[b.closest(".part").dataset.part] = b.dataset.v; showParts(); }));
+document.querySelectorAll("#keys .p-get").forEach((b) => (b.onclick = async () => {
+  const p = b.closest(".part").dataset.part, el = partEl(p);
+  if (partBusy === p) { b.disabled = true; invoke("jarvis_part_stop"); return; }
+  if (partBusy) return;
+  partBusy = p; el.querySelector(".p-bar i").style.width = "0"; el.querySelector(".p-size").textContent = "";
+  showParts();
+  try { jv.status = await invoke("jarvis_part", { part: p }); toast("Downloaded"); }
+  catch (e) { if (String(e) !== "Stopped") toast(String(e), true); }
+  partBusy = ""; el.querySelector(".p-size").textContent = el.dataset.size;
+  showParts(); jState(jv.state); jHint();
+}));
+document.querySelectorAll("#keys .part").forEach((el) => (el.dataset.size = el.querySelector(".p-size").textContent));
+T.event.listen("jarvis-part", ({ payload: { part, step, percent } }) => {
+  const el = partEl(part);
+  el.querySelector(".p-bar i").style.width = percent + "%";
+  el.querySelector(".p-size").textContent = percent ? percent + " %" : step + " …";
+});
+
+/* phone calls: his own Discord account, then who he may ring */
+$("#k-how").onclick = () => invoke("open_link", { url: `https://github.com/h3nrx/pc-dashboard/blob/main/docs/guide${LANG === "de" ? ".de" : ""}.md#jarvis` }).catch((e) => toast(String(e), true));
+async function wait(btn, text, job) {
+  const old = btn.textContent;
+  btn.disabled = true; btn.innerHTML = `<span class="spin"></span>`; btn.append(text);
+  try { await job(); } catch (e) { toast(String(e.message || e), true); }
+  btn.disabled = false; btn.textContent = old;
+  showParts();
+}
+async function useFriend(f) { jv.status = await invoke("jarvis_friend", { id: f.id, name: f.name }); $("#k-friends").replaceChildren(); $("#k-token").value = ""; }
+$("#k-connect").onclick = (e) => wait(e.currentTarget, "Connecting …", async () => {
+  const token = $("#k-token").value.trim();
+  if (token) jv.status = await invoke("jarvis_discord", { token });
+  else if (!jv.status?.token) throw new Error("Enter the token first.");
+  const r = await (await fetch(J + "/jarvis/friends")).json();
+  if (r.error) throw new Error(r.error);
+  if (!r.friends.length) throw new Error("Jarvis' account has no friends yet. Send it a friend request and accept it there.");
+  if (r.friends.length === 1) return useFriend(r.friends[0]);
+  $("#k-friends").replaceChildren(...r.friends.map((f) => {
+    const b = document.createElement("button");
+    b.className = "btn raw"; b.textContent = f.name; b.title = f.user;
+    b.onclick = () => useFriend(f).then(showParts, (e) => toast(String(e), true));
+    return b;
+  }));
+  toast("Whom may Jarvis call?");
+});
+$("#k-off").onclick = (e) => wait(e.currentTarget, "", async () => { jv.status = await invoke("jarvis_discord", { token: "" }); });
+$("#k-plan").onclick = () => { callPlan = !callPlan; showParts(); };
+$("#k-test").onclick = (e) => wait(e.currentTarget, "Calling …", async () => {
+  const r = await (await post("/jarvis/call", { reason: lang === "de" ? "Das ist ein Testanruf. Fragen Sie mich etwas." : "This is a test call. Ask me something." })).json();
+  if (r.error) throw new Error(r.error);
+  for (let s = { state: "dialing" }; s.state !== "idle"; ) {
+    await new Promise((d) => setTimeout(d, 700));
+    s = await (await fetch(J + "/jarvis/call")).json();
+    if (s.state === "idle") { if (s.error) throw new Error(s.error); toast(s.result === "talked" ? "The call worked" : "Nobody picked up. Jarvis left a message."); }
+  }
+});
 $("#jarvis").onclick = () => {
   const s = jv.status || {};
   $("#k-groq").placeholder = s.groq ? `Saved · ends in ${s.groq}` : "gsk_…";
@@ -647,19 +733,24 @@ $("#jarvis").onclick = () => {
   $("#k-py").hidden = !!s.python;
   setLang(s.lang === "de" ? "de" : "en");
   setTalk(s.talk || "x2");
+  pick.brain = s.brain || "groq"; pick.ears = s.ears || "groq"; pick.voice = s.speech || "elevenlabs"; callPlan = !!s.call_plan;
+  $("#k-friends").replaceChildren();
+  showParts();
   $("#keys").classList.add("open");
-  setTimeout(() => $("#k-groq").focus(), 50);
 };
 $("#k-no").onclick = closeKeys;
 $("#keys").onclick = (e) => { if (e.target.id === "keys") closeKeys(); };
-$("#keys").addEventListener("keydown", (e) => { if (e.key === "Escape") closeKeys(); if (e.key === "Enter" && e.target.id !== "k-talk") $("#k-yes").click(); });
+$("#keys").addEventListener("keydown", (e) => { if (e.key === "Escape") closeKeys(); if (e.key === "Enter" && e.target.id === "k-token") $("#k-connect").click(); else if (e.key === "Enter" && e.target.tagName === "INPUT") $("#k-yes").click(); });
 $("#k-yes").onclick = async () => {
   const groq = $("#k-groq").value.trim(), eleven = $("#k-eleven").value.trim();
-  if (!groq && !eleven && lang === (jv.status?.lang || "en") && talk === (jv.status?.talk || "x2")) { closeKeys(); return; }
+  const s = jv.status || {}, missing = ["brain", "ears", "voice"].find((p) => pick[p] === "local" && !havePart(p));
+  if (partBusy) return toast("Wait until the download is done", true);
+  if (missing) return toast(`${PART_NAME[missing]}: download it first`, true);
+  if (!groq && !eleven && lang === (s.lang || "en") && talk === (s.talk || "x2") && pick.brain === s.brain && pick.ears === s.ears && pick.voice === s.speech && callPlan === !!s.call_plan) { closeKeys(); return; }
   const btn = $("#k-yes");
   btn.disabled = true; btn.innerHTML = `<span class="spin"></span>Saving …`;
   try {
-    jv.status = await invoke("jarvis_save", { groq, eleven, lang, talk });
+    jv.status = await invoke("jarvis_save", { groq, eleven, lang, talk, brain: pick.brain, ears: pick.ears, speech: pick.voice, callPlan });
     closeKeys();
     toast("Saved. Jarvis restarted.");
     jv.since = -1;

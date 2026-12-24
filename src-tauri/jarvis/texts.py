@@ -30,11 +30,15 @@ Fenster wechseln, Lautstaerke und Wiedergabe regeln. Nutze dafuer die Werkzeuge,
 ohne vorher um Erlaubnis zu fragen - der Nutzer hat dich gerade darum gebeten.
 Regeln dabei:
 - Erst handeln, dann in einem kurzen Satz melden was du getan hast.
+- Sag nie, dass du etwas getan hast, wenn du dafuer kein Werkzeug benutzt hast.
+  Auch fuer Tippen, Klicken und Tasten gibt es eins.
 - Wenn ein Programmname nicht gefunden wird, schau mit list_apps nach statt zu raten.
 - Du siehst den Bildschirm nicht. Wenn eine Aufgabe das Erkennen von
   Bildschirminhalten braucht, sag das in einem Satz, statt blind zu klicken.
 - Fuer ein bestimmtes Fenster nimm focus_window oder ein Tastenkuerzel.
-- lock_pc nur, wenn ausdruecklich danach gefragt wurde.""",
+- lock_pc nur, wenn ausdruecklich danach gefragt wurde.
+- "Ruf mich an" heisst immer call_me. Als reason gibst du den Satz an, den du am
+  Telefon zuerst sagst.""",
 
 "en": """You are JARVIS, the assistant of this PC. You speak English and are read
 aloud, so keep it short: one to three sentences, no lists, no emoji, no
@@ -50,11 +54,15 @@ You can also operate the PC: start programs, drive mouse and keyboard, switch
 windows, change volume and playback. Use the tools for that without asking
 permission first - the user has just asked you to. Rules:
 - Act first, then report in one short sentence what you did.
+- Never say you did something unless you used a tool for it. Typing, clicking and
+  keys have one too.
 - If a program name is not found, check with list_apps instead of guessing.
 - You cannot see the screen. If a task needs reading what is on screen, say so
   in one sentence instead of clicking blindly.
 - For a particular window use focus_window or a keyboard shortcut.
-- lock_pc only when explicitly asked for.""",
+- lock_pc only when explicitly asked for.
+- "Call me" always means call_me. As reason give the sentence you say first on the
+  phone.""",
 }
 
 # the handful of words the live readings are built from
@@ -66,6 +74,9 @@ WORDS = {
        "stuck": "Ich komme bei dieser Aufgabe nicht weiter, Sir.",
        "done": "Erledigt, Sir.", "empty": "leere Frage",
        "nokey": "kein Groq API-Key gesetzt", "notext": "leerer Text",
+       "now": "Jetzt ist {day}, {t.tm_mday}.{t.tm_mon}.{t.tm_year}, {t.tm_hour}:{t.tm_min:02} Uhr.",
+       "calls": "Geplante Anrufe beim Nutzer: ", "none": "keine",
+       "week": ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"],
        "novoicekey": "kein ElevenLabs API-Key gesetzt"},
 "en": {"load": "load", "deg": "degrees", "ghz": "gigahertz", "gb": "gigabytes",
        "used": "used", "free": "free", "drive": "Drive", "full": "full",
@@ -74,7 +85,34 @@ WORDS = {
        "stuck": "I cannot get any further with this, Sir.",
        "done": "Done, Sir.", "empty": "empty question",
        "nokey": "no Groq API key set", "notext": "empty text",
+       "now": "It is {day}, {t.tm_year}-{t.tm_mon:02}-{t.tm_mday:02}, {t.tm_hour}:{t.tm_min:02}.",
+       "calls": "Planned calls to the user: ", "none": "none",
+       "week": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
        "novoicekey": "no ElevenLabs API key set"},
+}
+
+# what he says on the phone, see call.py
+CALL = {
+"de": {"morning": "Guten Morgen, Sir.", "day": "Guten Tag, Sir.", "evening": "Guten Abend, Sir.",
+       "pickup": "(Du hast mich angerufen und ich habe abgehoben.)",
+       "quiet": "Ich hoere nichts mehr, Sir. Ich lege dann auf.",
+       "trouble": "Das hat gerade nicht geklappt, Sir. Sagen Sie es bitte noch einmal.",
+       "bye": "Der Anruf wird nach deiner Antwort beendet. Verabschiede dich kurz.",
+       "missed": "Ich habe versucht anzurufen: {reason}",
+       "busy": "Jarvis telefoniert gerade", "nologin": "Discord antwortet nicht",
+       "badtoken": "Discord nimmt den Token nicht an. Bitte neu eintragen.",
+       "nokeys": "Discord hat die verschluesselte Verbindung nicht aufgebaut. Bitte noch einmal versuchen.",
+       "nofriend": "Jarvis' Account ist nicht mehr mit dir befreundet"},
+"en": {"morning": "Good morning, Sir.", "day": "Good afternoon, Sir.", "evening": "Good evening, Sir.",
+       "pickup": "(You called me and I picked up.)",
+       "quiet": "I cannot hear anything, Sir. I will hang up now.",
+       "trouble": "That did not work just now, Sir. Please say it again.",
+       "bye": "The call ends after your answer. Say a short goodbye.",
+       "missed": "I tried to call you: {reason}",
+       "busy": "Jarvis is on the phone", "nologin": "Discord does not answer",
+       "badtoken": "Discord does not accept the token. Please enter it again.",
+       "nokeys": "Discord did not set up the encrypted connection. Please try again.",
+       "nofriend": "Jarvis' account is no longer friends with you"},
 }
 
 # what the tools report back - shown in the dashboard, read by the model
@@ -91,6 +129,10 @@ TOOL = {
        "nowin": "keine Fenster", "focused": "'{t}' in den Vordergrund geholt",
        "nosuchwin": "kein Fenster mit '{t}' offen", "closed": "Fenster geschlossen",
        "desktop": "Desktop gezeigt", "locked": "PC gesperrt",
+       "willcall": "Geplant: du rufst den Nutzer um {t} Uhr an, bis dahin noch nicht", "nocalls": "keine Anrufe geplant", "noreason": "Sie wollten angerufen werden.",
+       "uncalled": "{n} geplante Anrufe geloescht",
+       "badtime": "Zeit nicht verstanden. Gib minutes oder time als HH:MM an.",
+       "nophone": "Anrufe sind noch nicht eingerichtet. Das geht im PC Dashboard mit einem Klick auf Jarvis.",
        "notool": "unbekanntes Werkzeug {n}",
        "badargs": "falsche Parameter fuer {n}: {e}", "failed": "{n} fehlgeschlagen: {e}"},
 "en": {"screen": "Screen {w}x{h}, cursor at {x},{y}",
@@ -105,6 +147,10 @@ TOOL = {
        "nowin": "no windows", "focused": "brought '{t}' to the front",
        "nosuchwin": "no window matching '{t}'", "closed": "window closed",
        "desktop": "showing the desktop", "locked": "PC locked",
+       "willcall": "Planned: you will call the user at {t}, not yet", "nocalls": "no calls planned", "noreason": "You asked me to call.",
+       "uncalled": "{n} planned calls removed",
+       "badtime": "Time not understood. Give minutes, or time as HH:MM.",
+       "nophone": "Calls are not set up yet. Click Jarvis in PC Dashboard to do that.",
        "notool": "unknown tool {n}",
        "badargs": "wrong parameters for {n}: {e}", "failed": "{n} failed: {e}"},
 }

@@ -67,6 +67,12 @@ fn check(app: &AppHandle) {
     }
     if !keys.is_empty() { super::mark_fired(keys); }
     if new.is_empty() { return; }
+    // Jarvis can ring the phone for it as well; the card comes either way
+    if crate::jarvis_settings().get("call_plan").and_then(|v| v.as_bool()) == Some(true) {
+        let what: Vec<String> = new.iter().map(|a| format!("{}, {}.", a.title.trim_end_matches('.'), a.when.replace(" · ", " "))).collect();
+        let text = format!("{} {}", if de() { "Ich soll Sie erinnern:" } else { "A reminder:" }, what.join(" "));
+        thread::spawn(move || { let _ = crate::parts::ring(&text); });
+    }
     ACTIVE.lock().unwrap_or_else(|e| e.into_inner()).extend(new);
     show(app, true);
 }

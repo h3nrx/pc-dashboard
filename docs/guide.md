@@ -60,6 +60,8 @@
 ### Jarvis (optional)
 
 - Voice assistant: hold a key or mouse button and talk
+- Runs on your PC for free, or online with your own keys
+- Rings you on Discord when you ask for it, or for events and to-dos
 - Opens apps and websites, controls media, volume and windows
 
 ### Desktop widgets
@@ -109,12 +111,26 @@ The password is encrypted by Windows (DPAPI) for your Windows account only. Repe
 <details>
 <summary>Jarvis</summary>
 
-Jarvis needs [Python](https://www.python.org/downloads/) and your own API keys:
+Click the Jarvis card on the overview to set him up. He needs [Python](https://www.python.org/downloads/), version 3.12 to 3.14 for the parts that run on your PC. Each part can run on your PC or online:
 
-- **[Groq](https://console.groq.com/keys)** for understanding and answering (required)
-- **[ElevenLabs](https://elevenlabs.io/app/settings/api-keys)** for the voice (optional, without it Jarvis answers in text)
+| Part | On this PC | Online |
+| --- | --- | --- |
+| Brain | Qwen 4B with Ollama, 5.2 GB, best with a graphics card with 6 GB or more | [Groq](https://console.groq.com/keys), needs a key |
+| Ears | Whisper, 0.6 GB | Groq, same key |
+| Voice | Piper, 0.3 GB | [ElevenLabs](https://elevenlabs.io/app/settings/api-keys), needs a key |
 
-Click the Jarvis card on the overview to enter the keys and pick a talk key. The keys are stored only on your PC. Jarvis can only use a fixed list of actions, like opening apps, typing, media keys or locking the PC. It can't run commands.
+What runs on your PC is free, has no limits and sends nothing out. It loads when you talk and is unloaded after five minutes of quiet. Without a voice Jarvis answers in text. Jarvis can only use a fixed list of actions, like opening apps, typing, media keys or locking the PC. It can't run commands.
+
+**Phone calls.** Jarvis can ring you on Discord. Say "call me in 20 minutes, the pizza is ready", or switch on calls for events and to-dos. He says why he is calling, then you can talk. If you don't pick up, he leaves a message. Your PC has to be on.
+
+> Discord does not allow programs to use a normal account and can close it at any time. Only use an account made for Jarvis, never your own.
+
+1. Make a second Discord account for Jarvis and add it as a friend.
+2. In "Set up Jarvis", download the Discord calls.
+3. Log in with Jarvis' account at discord.com/app in a private browser window. Press `F12`, open "Network", click on any chat, pick a request called "messages" and copy the value of "authorization" under "Request Headers". That is the token.
+4. Paste it, click "Connect" and pick yourself. "Test call" tries it out. Close the private window without logging out, logging out makes the token invalid.
+
+The token is as good as the password. Never send it to anyone. It is stored encrypted for your Windows user.
 
 </details>
 
@@ -144,7 +160,7 @@ flowchart LR
   core --> ap[AirPlay receiver<br>mDNS, RTSP, FairPlay]
   core <-->|CalDAV| icloud[(iCloud)]
   core --> jarvis[Jarvis · Python]
-  jarvis <--> apis[(Groq · ElevenLabs)]
+  jarvis <--> apis[(On this PC · Groq · ElevenLabs · Discord)]
 ```
 
 - Built with **[Tauri 2](https://tauri.app)**: a small Rust core and a web front end, one static `.exe` without extra runtimes.
@@ -190,6 +206,7 @@ The app ends up in `src-tauri\target\release\pc-dashboard.exe`.
 
 - No account, no telemetry. The app only goes online for updates, the recorder download, ping, iCloud (if you connect it) and Jarvis (if you set it up).
 - Clean-up always moves files to the Recycle Bin, nothing is deleted for good.
+- With the parts on your PC, nothing you say to Jarvis leaves it. Calls go through Discord.
 - Passwords and API keys stay on your PC.
 - The Deck only runs while you switch it on: a small page in your home network, behind your password. Nothing goes over the internet.
 

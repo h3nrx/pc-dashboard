@@ -1,21 +1,26 @@
 """Jarvis - voice agent backend for Mission Control.
 
-Brain:  Groq (chat completions, very fast)
-Voice:  ElevenLabs (text to speech, German-capable multilingual model)
-Ears:   the browser's own speech recognition - see dashboard.html
+Brain:  Groq, or a small model on this PC
+Voice:  ElevenLabs, or Piper on this PC
+Ears:   Whisper at Groq, or on this PC
 Hands:  actions.py
+On this PC:                 local.py
 Keys and model names:       config.py
 
 Pick another voice with:  python jarvis.py --voices
 """
 import json
 import sys
+import time
 import urllib.request
 
 import actions
+import call
 import config
+import later
+import local
 import texts
-from config import ELEVEN_KEY, ELEVEN_MODEL, ELEVEN_VOICE, GROQ_KEY, GROQ_MODEL
+from config import ELEVEN_KEY, ELEVEN_MODEL, ELEVEN_VOICE, GROQ_KEY
 
 ELEVEN_URL = "https://api.elevenlabs.io/v1/text-to-speech/"
 W = texts.pick(texts.WORDS, config.LANG)        # the wording for this language
@@ -65,20 +70,18 @@ def context(stats):
     return f"{W['head']}:\n- " + "\n- ".join(bits)
 
 
-# -------------------------------------------------------------------- Groq
+# ------------------------------------------------------------------- brain
 MAX_STEPS = 5           # tool rounds per question, so he cannot loop forever
 
 
 def _complete(messages):
-    return config.groq({
-        "model": GROQ_MODEL,
+    return config.brain({
         "messages": messages,
-        "tools": actions.TOOLS,
+        "tools": actions.tools(),
         "tool_choice": "auto",
         "temperature": 0.5,
         "max_completion_tokens": 700,
-        "reasoning_effort": "low",
-    }, timeout=60)      # a look at the screen takes a while
+    })
 
 
 def ask(text, stats=None):
@@ -89,10 +92,14 @@ def ask(text, stats=None):
     text = (text or "").strip()
     if not text:
         return {"error": W["empty"]}
-    if not GROQ_KEY:
+    if config.BRAIN != "local" and not GROQ_KEY:
         return {"error": W["nokey"]}
 
-    messages = [{"role": "system", "content": PERSONA + "\n\n" + context(stats)}]
+    now = W["now"].format(day=W["week"][time.localtime().tm_wday], t=time.localtime())
+    if call.ready():            # said outright, or a small model makes some up
+        now += "\n" + W["calls"] + (", ".join(time.strftime("%d.%m. %H:%M ", time.localtime(c["at"])) + c["reason"]
+                                              for c in later.all()[:5]) or W["none"])
+    messages = [{"role": "system", "content": PERSONA + "\n\n" + now + "\n" + context(stats)}]
     messages += history
     messages.append({"role": "user", "content": text})
 
@@ -119,7 +126,7 @@ def ask(text, stats=None):
         else:
             reply = W["stuck"]
     except Exception as e:
-        return {"error": "Groq: " + _error_text(e), "actions": done}
+        return {"error": ("Ollama: " if config.BRAIN == "local" else "Groq: ") + _error_text(e), "actions": done}
 
     if not reply:
         reply = done[-1]["result"] if done else W["done"]
@@ -129,12 +136,17 @@ def ask(text, stats=None):
     return {"text": reply, "actions": done}
 
 
-# -------------------------------------------------------------- ElevenLabs
+# ------------------------------------------------------------------- voice
 def speak(text):
-    """Text to mp3. Returns (audio_bytes, None) or (None, error_text)."""
+    """Text to mp3 or wav. Returns (audio_bytes, None) or (None, error_text)."""
     text = (text or "").strip()
     if not text:
         return None, W["notext"]
+    if config.SPEECH == "local":
+        try:
+            return local.say(text[:2500], config.LANG), None
+        except Exception as e:
+            return None, "Piper: " + _error_text(e)
     if not ELEVEN_KEY:
         return None, W["novoicekey"]
     payload = json.dumps({
@@ -153,12 +165,17 @@ def speak(text):
 
 
 def transcribe(audio, mime="audio/webm"):
-    """Speech to text via Groq Whisper (same Groq key). Used by the PC Dashboard
-    app, whose WebView has no built-in speech recognition. Returns (text, error)."""
-    if not GROQ_KEY:
-        return None, W["nokey"]
+    """Speech to text with Whisper, here or at Groq (same Groq key). Used by the PC
+    Dashboard app, whose WebView has no built-in speech recognition. Returns (text, error)."""
     if not audio:
         return None, W["empty"]
+    if config.EARS == "local":
+        try:
+            return local.hear(local.pcm(audio, 16000), config.LANG), None
+        except Exception as e:
+            return None, "Whisper: " + _error_text(e)
+    if not GROQ_KEY:
+        return None, W["nokey"]
     ext = "ogg" if "ogg" in (mime or "") else "wav" if "wav" in (mime or "") else "webm"
     boundary = "----pcdash" + str(abs(hash(audio[:64])))
     parts = []
@@ -203,7 +220,7 @@ if __name__ == "__main__":
             for x in v["voices"]:
                 print(f'{x["id"]}  {x["name"]:<22} {x["labels"]}')
         sys.exit()
-    print("Groq-Modell:", GROQ_MODEL)
+    print("Gehirn:", local.MODEL if config.BRAIN == "local" else config.GROQ_MODEL)
     print(ask(" ".join(sys.argv[1:]) or "Melde dich kurz, Jarvis."))
     audio, err = speak("Systeme bereit, Sir.")
     print("TTS:", err or f"{len(audio)} Bytes mp3 OK")

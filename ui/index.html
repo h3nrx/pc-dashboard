@@ -603,25 +603,50 @@
   </div>
 </div>
 <div class="modal" id="keys">
-  <div class="dialog">
+  <div class="dialog jset">
     <h3>Set up Jarvis</h3>
-    <p>Saved only on this PC. Leave a field empty to keep the key you have.</p>
+    <p>Every part can run on this PC, free and without limits, or online with your own key.</p>
+    <div class="j-scroll">
     <div class="field" id="k-py" hidden><div class="f-top"><label>Python <span>needed for Jarvis</span></label><button class="lnk" data-url="https://www.python.org/downloads/">Download<svg><use href="#i-link"/></svg></button></div></div>
-    <div class="field">
-      <div class="f-top"><label for="k-groq">Groq <span>brain + ears</span></label><button class="lnk" data-url="https://console.groq.com/keys">Get a key<svg><use href="#i-link"/></svg></button></div>
+    <div class="field part" data-part="brain">
+      <div class="f-top"><label>Brain <span>understands and acts</span></label><div class="seg"><button data-v="local">This PC</button><button data-v="groq">Groq</button></div></div>
+      <div class="p-row"><span class="p-txt">Qwen 4B with Ollama</span><button class="btn p-get">Download</button><span class="p-size">5.2 GB</span></div>
+      <div class="p-bar"><i></i></div>
+    </div>
+    <div class="field part" data-part="ears">
+      <div class="f-top"><label>Ears <span>turn speech into text</span></label><div class="seg"><button data-v="local">This PC</button><button data-v="groq">Groq</button></div></div>
+      <div class="p-row"><span class="p-txt">Whisper</span><button class="btn p-get">Download</button><span class="p-size">0.6 GB</span></div>
+      <div class="p-bar"><i></i></div>
+    </div>
+    <div class="field part" data-part="voice">
+      <div class="f-top"><label>Voice <span>reads the answers out</span></label><div class="seg"><button data-v="local">This PC</button><button data-v="elevenlabs">ElevenLabs</button></div></div>
+      <div class="p-row"><span class="p-txt">Piper</span><button class="btn p-get">Download</button><span class="p-size">0.3 GB</span></div>
+      <div class="p-bar"><i></i></div>
+    </div>
+    <div class="field" id="k-f-groq">
+      <div class="f-top"><label for="k-groq">Groq <span>API key</span></label><button class="lnk" data-url="https://console.groq.com/keys">Get a key<svg><use href="#i-link"/></svg></button></div>
       <input id="k-groq" type="password" spellcheck="false" autocomplete="off" placeholder="gsk_…">
     </div>
-    <div class="field">
-      <div class="f-top"><label for="k-eleven">ElevenLabs <span>voice</span></label><button class="lnk" data-url="https://elevenlabs.io/app/settings/api-keys">Get a key<svg><use href="#i-link"/></svg></button></div>
+    <div class="field" id="k-f-eleven">
+      <div class="f-top"><label for="k-eleven">ElevenLabs <span>API key</span></label><button class="lnk" data-url="https://elevenlabs.io/app/settings/api-keys">Get a key<svg><use href="#i-link"/></svg></button></div>
       <input id="k-eleven" type="password" spellcheck="false" autocomplete="off" placeholder="sk_…">
     </div>
-    <div class="field">
-      <div class="f-top"><label>Language</label></div>
-      <div class="seg" id="k-lang"><button data-v="en">English</button><button data-v="de">Deutsch</button></div>
+    <div class="field k-two">
+      <div><div class="f-top"><label>Language</label></div><div class="seg" id="k-lang"><button data-v="en">English</button><button data-v="de">Deutsch</button></div></div>
+      <div><div class="f-top"><label>Talk key <span>hold it to talk</span></label></div><button class="keycap" id="k-talk" title="Click, then press a key or a mouse button"></button></div>
     </div>
-    <div class="field">
-      <div class="f-top"><label>Talk key <span>hold it to talk</span></label></div>
-      <button class="keycap" id="k-talk" title="Click, then press a key or a mouse button"></button>
+    <div class="field part k-calls" data-part="calls">
+      <div class="f-top"><label>Phone calls <span>Jarvis rings you on Discord</span></label><button class="lnk" id="k-how">How it works<svg><use href="#i-link"/></svg></button></div>
+      <p class="k-warn">Jarvis needs a Discord account of his own that is friends with you. Discord does not allow programs to use a normal account and can close it, so never use your own.</p>
+      <div class="p-row"><span class="p-txt">Discord calls</span><button class="btn p-get">Download</button><span class="p-size">0.1 GB</span></div>
+      <div class="p-bar"><i></i></div>
+      <div id="k-line" hidden>
+        <div class="k-tok"><input id="k-token" type="password" spellcheck="false" autocomplete="off" placeholder="Token of Jarvis' account"><button class="btn" id="k-connect">Connect</button></div>
+        <div class="k-friends" id="k-friends"></div>
+        <div class="p-row" id="k-ready" hidden><span class="p-txt">Calls <b class="raw" id="k-friend"></b></span><button class="btn" id="k-test">Test call</button><button class="btn" id="k-off">Disconnect</button></div>
+        <div class="p-row" id="k-planrow"><span class="p-txt">Also call for events and to-dos</span><button class="sw" id="k-plan" aria-label="Also call for events and to-dos"></button></div>
+      </div>
+    </div>
     </div>
     <div class="m-btns"><button class="btn" id="k-no">Cancel</button><button class="btn chrome" id="k-yes">Save</button></div>
   </div>

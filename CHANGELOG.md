@@ -2,6 +2,24 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.1.0 - Jarvis on your PC · 24 Dec 2026
+
+**Jarvis**
+- Brain, ears and voice can each run on your PC now: free, without limits, and nothing leaves your PC. Groq and ElevenLabs still work, you choose for each part.
+- Click Jarvis to download the parts. A stopped download goes on where it was, and everything is unloaded after five minutes of quiet.
+- Jarvis can ring you on Discord. Say "call me in 20 minutes, the pizza is ready", or switch it on for events and to-dos. He says why he is calling, then you can talk.
+- Calls need a Discord account made for Jarvis. Discord does not allow this for normal accounts and can close it, so never use your own.
+
+<details><summary>Deutsch</summary>
+
+**Jarvis**
+- Gehirn, Ohren und Stimme können jetzt einzeln auf deinem PC laufen: kostenlos, ohne Limit, und nichts verlässt deinen PC. Groq und ElevenLabs gehen weiterhin, du wählst für jeden Teil.
+- Klick auf Jarvis, um die Teile herunterzuladen. Ein gestoppter Download geht dort weiter, wo er war, und nach fünf ruhigen Minuten wird alles entladen.
+- Jarvis kann dich über Discord anrufen. Sag „ruf mich in 20 Minuten an, die Pizza ist fertig“ oder schalte es für Termine und To-dos ein. Er sagt, warum er anruft, dann könnt ihr reden.
+- Für Anrufe braucht Jarvis einen eigenen Discord-Account. Discord erlaubt das mit normalen Accounts nicht und kann ihn sperren, nimm also nie deinen eigenen.
+
+</details>
+
 ## 1.0.8 - Remove your mic from clips · 24 Dec 2026
 
 **Clips**

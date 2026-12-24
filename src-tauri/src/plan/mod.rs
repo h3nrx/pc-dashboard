@@ -91,7 +91,7 @@ fn rand_hex(n: usize) -> String { let mut b = vec![0u8; n]; let _ = getrandom::g
 fn cut(s: &str, max: usize) -> String { s.trim().replace(['\r', '\n'], " ").chars().take(max).collect() }
 
 /* ---------- the password, encrypted for this Windows user only ---------- */
-fn protect(plain: &str, encrypt: bool) -> Option<Vec<u8>> {
+pub(crate) fn protect(plain: &str, encrypt: bool) -> Option<Vec<u8>> {
     use windows::Win32::Foundation::{LocalFree, HLOCAL};
     use windows::Win32::Security::Cryptography::*;
     let bytes: Vec<u8> = if encrypt { plain.as_bytes().to_vec() } else { (0..plain.len() / 2).filter_map(|i| u8::from_str_radix(plain.get(i * 2..i * 2 + 2)?, 16).ok()).collect() };

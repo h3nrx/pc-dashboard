@@ -1,7 +1,8 @@
 // Updates come from the GitHub releases of this project. The file is checked against the SHA-256
 // GitHub lists for it before it replaces the running exe. The screen recorder (ffmpeg) is fetched the
 // same way, but pinned to one known build.
-use crate::{blocking, env_path, NO_WINDOW};
+pub(crate) use crate::NO_WINDOW;
+use crate::{blocking, env_path};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::fs;
@@ -21,7 +22,7 @@ const FFMPEG: [(&str, &str, u64); 2] = [
 ];
 static BUSY: Mutex<()> = Mutex::new(());
 
-fn system32(exe: &str) -> PathBuf { env_path("WINDIR").join("System32").join(exe) }
+pub(crate) fn system32(exe: &str) -> PathBuf { env_path("WINDIR").join("System32").join(exe) }
 pub(crate) fn curl() -> Command {
     let mut c = Command::new(system32("curl.exe"));
     c.creation_flags(NO_WINDOW).args(["-fsSL", "--proto", "=https", "--proto-redir", "=https", "-A", "pc-dashboard", "--connect-timeout", "15"]);
@@ -102,6 +103,21 @@ pub async fn updates_check() -> Result<Updates, String> {
     }).await
 }
 
+/// is this file exactly the one that was expected?
+pub(crate) fn verify(file: &Path, sha: &str, size: u64) -> Result<(), String> {
+    let mut f = fs::File::open(file).map_err(|e| e.to_string())?;
+    let bad = || Err("The download is damaged, nothing was changed".into());
+    if f.metadata().map(|m| m.len()).ok() != Some(size) { return bad(); }
+    let (mut h, mut buf) = (Sha256::new(), vec![0; 1 << 16]);
+    loop {
+        let n = f.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 { break; }
+        h.update(&buf[..n]);
+    }
+    let got: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
+    if got.eq_ignore_ascii_case(sha) { Ok(()) } else { bad() }
+}
+
 /// downloads to `to`, reports progress, and only succeeds when size and checksum match
 fn fetch(app: &AppHandle, event: &str, url: &str, sha: &str, size: u64, to: &Path) -> Result<(), String> {
     if !url.starts_with("https://github.com/") { return Err("Unexpected download address".into()); }
@@ -113,21 +129,7 @@ fn fetch(app: &AppHandle, event: &str, url: &str, sha: &str, size: u64, to: &Pat
         let _ = app.emit(event, (have * 100 / size.max(1)).min(99));
         std::thread::sleep(Duration::from_millis(200));
     };
-    let check = || -> Result<(), String> {
-        if !ok { return Err("Download failed. Check your internet connection.".into()); }
-        let mut f = fs::File::open(to).map_err(|e| e.to_string())?;
-        let (mut h, mut buf, mut len) = (Sha256::new(), vec![0; 1 << 16], 0u64);
-        loop {
-            let n = f.read(&mut buf).map_err(|e| e.to_string())?;
-            if n == 0 { break; }
-            len += n as u64;
-            h.update(&buf[..n]);
-        }
-        let got: String = h.finalize().iter().map(|b| format!("{b:02x}")).collect();
-        if len != size || !got.eq_ignore_ascii_case(sha) { return Err("The download is damaged, nothing was changed".into()); }
-        Ok(())
-    };
-    let r = check();
+    let r = if ok { verify(to, sha, size) } else { Err("Download failed. Check your internet connection.".into()) };
     if r.is_err() { let _ = fs::remove_file(to); }
     r
 }

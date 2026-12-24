@@ -25,9 +25,12 @@ try:
 except ImportError:
     psutil = None
 
+import call
 import config
 import hotkey
 import jarvis
+import later
+import local
 import texts
 
 PORT = 8765
@@ -329,6 +332,10 @@ class Handler(BaseHTTPRequestHandler):
                 "button": config.TALK_BUTTON,
                 "cpuAlert": config.CPU_ALERT,
             }).encode(), "application/json")
+        elif path == "/jarvis/call":
+            self.send(200, json.dumps({**call.status, "planned": later.all()}).encode(), "application/json")
+        elif path == "/jarvis/friends":
+            self.send(200, json.dumps(call.friends()).encode(), "application/json")
         elif path == "/jarvis/voices":
             self.send(200, json.dumps(jarvis.voices()).encode(), "application/json")
         elif path == "/jarvis/trigger":
@@ -363,7 +370,9 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/jarvis/transcribe":
             mark_ask()  # a question is coming: keep the PC values fresh
-            # raw audio body from the PC Dashboard app -> Groq Whisper
+            # raw audio body from the PC Dashboard app -> Whisper
+            if config.BRAIN == "local":
+                threading.Thread(target=local.warm, daemon=True).start()
             try:
                 n = int(self.headers.get("Content-Length") or 0)
                 audio = self.rfile.read(n) if 0 < n < 25_000_000 else b""
@@ -385,9 +394,15 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/jarvis/speak":
             audio, err = jarvis.speak(body.get("text"))
             if audio:
-                self.send(200, audio, "audio/mpeg")
+                self.send(200, audio, "audio/wav" if audio[:4] == b"RIFF" else "audio/mpeg")
             else:
                 self.send(502, json.dumps({"error": err}).encode(), "application/json")
+        elif path == "/jarvis/call":
+            reason = " ".join(str(body.get("reason") or "").split())[:300]
+            if not call.ready() or not reason:
+                return self.send(400, b'{"error":"Calls are not set up yet"}', "application/json")
+            mark_ask()
+            self.send(200, json.dumps({"ok": call.ring_soon(reason, stats)}).encode(), "application/json")
         elif path == "/jarvis/reset":
             jarvis.reset()
             self.send(200, b'{"ok":true}', "application/json")
@@ -424,6 +439,7 @@ if __name__ == "__main__":
     if psutil:
         threading.Thread(target=freq_worker, daemon=True).start()
         threading.Thread(target=collector, daemon=True).start()
+    later.start(lambda: stats)
     # PC Dashboard watches the talk button itself: a mouse hook in Python made the whole
     # mouse stutter whenever Python was busy
     if os.environ.get("JARVIS_NO_HOOK") != "1":

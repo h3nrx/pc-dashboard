@@ -13,10 +13,13 @@ import glob
 import os
 import subprocess
 import time
+import time as clock
 import webbrowser
 from ctypes import wintypes
 
+import call
 import config
+import later
 import texts
 
 # What the tools report back - the model reads it and the dashboard shows it,
@@ -300,6 +303,40 @@ def lock_pc():
     return {"ok": True, "result": t("locked")}
 
 
+# ------------------------------------------------------------- phone calls
+def call_me(reason="", minutes=None, time=None):
+    if not call.ready():
+        return {"ok": False, "result": t("nophone")}
+    now = clock.time()
+    try:
+        if time:
+            h, m = (int(x) for x in str(time).strip().split(":")[:2])
+            day = clock.localtime(now)
+            at = clock.mktime((day.tm_year, day.tm_mon, day.tm_mday, h, m, 0, 0, 0, -1))
+            if not (0 <= h < 24 and 0 <= m < 60):
+                raise ValueError
+            if at <= now:                       # that time has passed: tomorrow
+                at = clock.mktime((day.tm_year, day.tm_mon, day.tm_mday + 1, h, m, 0, 0, 0, -1))
+        else:
+            wait = float(minutes)
+            if not 0 <= wait <= 60 * 24 * 7:
+                raise ValueError
+            at = now + wait * 60
+    except (TypeError, ValueError, OverflowError):
+        return {"ok": False, "result": t("badtime")}
+    later.add(at, " ".join(str(reason or "").split())[:300] or t("noreason"))
+    return {"ok": True, "result": t("willcall", t=clock.strftime("%H:%M", clock.localtime(at)))}
+
+
+def planned_calls():
+    have = [clock.strftime("%d.%m. %H:%M ", clock.localtime(c["at"])) + c["reason"] for c in later.all()]
+    return {"ok": True, "result": " | ".join(have) or t("nocalls")}
+
+
+def cancel_calls():
+    return {"ok": True, "result": t("uncalled", n=later.clear())}
+
+
 # -------------------------------------------------------------- the catalog
 def _t(name, desc, props=None, req=None):
     return {"type": "function", "function": {
@@ -318,12 +355,13 @@ TOOLS = [
     _t("mouse_move", "Move the mouse pointer: absolutely with x and y, or relative to "
                      "where it is now with dx and dy.",
        {"x": NUM, "y": NUM, "dx": NUM, "dy": NUM}),
-    _t("mouse_click", "Click at the current pointer position.",
+    _t("mouse_click", "Click where the pointer is now. No need to move it first.",
        {"button": {"type": "string", "enum": ["left", "right", "middle"]},
         "double": {"type": "boolean"}}),
     _t("mouse_scroll", "Turn the scroll wheel. Positive scrolls up, negative down.",
        {"amount": NUM}),
-    _t("type_text", "Type text as if it came from the keyboard.", {"text": STR}, ["text"]),
+    _t("type_text", "Type text as if it came from the keyboard, for example when the user "
+                    "says 'write' or 'schreib'.", {"text": STR}, ["text"]),
     _t("press_keys", "Press a key or shortcut, e.g. 'enter', 'alt+tab', 'win+e', "
                      "'ctrl+shift+esc'.", {"keys": STR}, ["keys"]),
     _t("volume", "Change the system volume.",
@@ -341,7 +379,21 @@ TOOLS = [
     _t("close_window", "Close a window. Without a title, the active one.", {"title": STR}),
     _t("minimize_all", "Minimise every window and show the desktop."),
     _t("lock_pc", "Lock the PC. Only when clearly asked for."),
+    _t("call_me", "Ring the user's phone later. Give either minutes from now or a clock time.",
+       {"minutes": {"type": "number", "description": "minutes from now, e.g. 20"},
+        "time": {"type": "string", "description": "clock time as HH:MM, e.g. 18:30"},
+        "reason": {"type": "string", "description": "the first sentence to say on the phone: "
+                   "why you are calling, in the user's language"}}, ["reason"]),
+    _t("planned_calls", "When you will call the user next: all planned phone calls."),
+    _t("cancel_calls", "Remove all planned phone calls."),
 ]
+HANG_UP = _t("hang_up", "End this phone call, when the user says goodbye or has nothing else.")
+
+
+def tools():
+    """During a call there is one more: ending it."""
+    return TOOLS + [HANG_UP] if call.active() else TOOLS
+
 
 RUN = {
     "screen_info": screen_info, "mouse_move": mouse_move, "mouse_click": mouse_click,
@@ -350,6 +402,8 @@ RUN = {
     "open_website": open_website, "list_windows": list_windows,
     "focus_window": focus_window, "close_window": close_window,
     "minimize_all": minimize_all, "lock_pc": lock_pc,
+    "call_me": call_me, "planned_calls": planned_calls, "cancel_calls": cancel_calls,
+    "hang_up": call.hang_up,
 }
 
 

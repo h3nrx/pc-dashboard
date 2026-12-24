@@ -16,6 +16,7 @@ mod airplay;
 mod plan;
 mod widgets;
 mod talk;
+mod parts;
 mod deck;
 
 use serde::{Deserialize, Serialize};
@@ -717,9 +718,11 @@ static JARVIS_OURS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 static JARVIS_CHILD: Mutex<Option<std::process::Child>> = Mutex::new(None);
 
 fn jarvis_dir() -> PathBuf { clips::data().join("jarvis") }
-const JARVIS_FILES: [(&str, &str); 6] = [
+const JARVIS_FILES: [(&str, &str); 13] = [
     ("actions.py", include_str!("../jarvis/actions.py")), ("config.py", include_str!("../jarvis/config.py")), ("hotkey.py", include_str!("../jarvis/hotkey.py")),
     ("jarvis.py", include_str!("../jarvis/jarvis.py")), ("monitor.py", include_str!("../jarvis/monitor.py")), ("texts.py", include_str!("../jarvis/texts.py")),
+    ("local.py", include_str!("../jarvis/local.py")), ("call.py", include_str!("../jarvis/call.py")), ("later.py", include_str!("../jarvis/later.py")),
+    ("need-base.txt", include_str!("../jarvis/need-base.txt")), ("need-ears.txt", include_str!("../jarvis/need-ears.txt")), ("need-voice.txt", include_str!("../jarvis/need-voice.txt")), ("need-calls.txt", include_str!("../jarvis/need-calls.txt")),
 ];
 fn jarvis_unpack() {
     let dir = jarvis_dir();
@@ -777,19 +780,34 @@ fn key_hint(v: Option<&serde_json::Value>) -> Option<String> {
 }
 
 #[derive(Serialize)]
-struct JarvisStatus { installed: bool, python: bool, running: bool, groq: Option<String>, eleven: Option<String>, lang: String, voice: String, talk: String }
+struct JarvisStatus {
+    installed: bool, python: bool, running: bool, groq: Option<String>, eleven: Option<String>, lang: String, voice: String, talk: String,
+    /// where each part runs ("local" or not), what is downloaded, and whether he can think, hear and speak
+    brain: String, ears: String, speech: String, have: [bool; 4], ready: bool, speaks: bool,
+    token: bool, friend: String, call_plan: bool,
+}
 
 fn jarvis_status_now() -> JarvisStatus {
     let s = jarvis_settings();
+    let text = |k: &str, or: &str| s.get(k).and_then(|v| v.as_str()).unwrap_or(or).to_string();
+    let (groq, eleven) = (key_hint(s.get("groq_key")), key_hint(s.get("elevenlabs_key")));
+    let (brain, ears, speech) = (text("brain", "groq"), text("ears", "groq"), text("speech", "elevenlabs"));
+    let works = |choice: &str, part: &str, key: bool| if choice == "local" { parts::have(part) } else { key };
     JarvisStatus {
+        ready: works(&brain, "brain", groq.is_some()) && works(&ears, "ears", groq.is_some()),
+        speaks: works(&speech, "voice", eleven.is_some()),
+        have: ["brain", "ears", "voice", "calls"].map(parts::have),
+        token: !text("discord_token", "").is_empty(),
+        friend: if text("discord_friend", "").is_empty() { String::new() } else { text("discord_name", "?") },
+        call_plan: s.get("call_plan").and_then(|v| v.as_bool()).unwrap_or(false),
+        brain, ears, speech,
         installed: jarvis_dir().join("monitor.py").exists(),
         python: has_python(),
         running: jarvis_up(),
-        groq: key_hint(s.get("groq_key")),
-        eleven: key_hint(s.get("elevenlabs_key")),
-        lang: s.get("lang").and_then(|v| v.as_str()).unwrap_or("en").to_string(),
-        voice: s.get("voice_name").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-        talk: s.get("talk_button").and_then(|v| v.as_str()).unwrap_or("x2").to_string(),
+        groq, eleven,
+        lang: text("lang", "en"),
+        voice: text("voice_name", ""),
+        talk: text("talk_button", "x2"),
     }
 }
 
@@ -805,6 +823,7 @@ fn jarvis_stop_ours() {
 }
 
 fn jarvis_kill() {
+    if cfg!(test) { return; }       // tests must never stop the Jarvis that is really running
     jarvis_stop_ours();
     for _ in 0..10 { if !jarvis_up() { return; } std::thread::sleep(Duration::from_millis(150)); }
     // a Jarvis from an earlier start: only python processes listening on the Jarvis port
@@ -814,23 +833,37 @@ fn jarvis_kill() {
 }
 
 fn jarvis_spawn() -> Result<(), String> {
+    static ONE: Mutex<()> = Mutex::new(());
+    let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     if jarvis_up() { return Ok(()); }
     jarvis_unpack();
     let dir = jarvis_dir();
     if !dir.join("monitor.py").exists() { return Err("Jarvis folder not found.".into()); }
     let mut last = String::new();
     let mut ok = false;
-    for exe in ["pythonw", "pyw"] {
+    // his own environment first; it stops working when the Python it was made with is removed
+    for exe in parts::pythonw().into_iter().chain(["pythonw".into(), "pyw".into()]) {
         // the talk button is watched by this app (talk.rs), not by Python
         match Command::new(exe).arg("monitor.py").env("JARVIS_NO_HOOK", "1").current_dir(&dir).creation_flags(NO_WINDOW).spawn() {
-            Ok(c) => { *JARVIS_CHILD.lock().unwrap_or_else(|e| e.into_inner()) = Some(c); ok = true; break; }
+            Ok(mut c) => {
+                ok = true;
+                for _ in 0..60 {
+                    if jarvis_up() {
+                        *JARVIS_CHILD.lock().unwrap_or_else(|e| e.into_inner()) = Some(c);
+                        JARVIS_OURS.store(true, Ordering::SeqCst);
+                        return Ok(());
+                    }
+                    if !matches!(c.try_wait(), Ok(None)) { break; }
+                    std::thread::sleep(Duration::from_millis(200));
+                }
+                let _ = c.kill();
+                let _ = c.wait();
+            }
             Err(e) => last = e.to_string(),
         }
     }
     if !ok { return Err(format!("Python not found ({last}).")); }
-    JARVIS_OURS.store(true, Ordering::SeqCst);
-    for _ in 0..60 { if jarvis_up() { return Ok(()); } std::thread::sleep(Duration::from_millis(200)); }
-    Err("Jarvis did not start. Check that Python works and the Groq key is right, then try again.".into())
+    Err("Jarvis did not start. Check that Python works, then try again.".into())
 }
 
 #[tauri::command]
@@ -839,7 +872,7 @@ async fn jarvis_start() -> Result<JarvisStatus, String> {
 }
 
 #[tauri::command]
-async fn jarvis_save(groq: String, eleven: String, lang: String, talk: String) -> Result<JarvisStatus, String> {
+async fn jarvis_save(groq: String, eleven: String, lang: String, talk: String, brain: String, ears: String, speech: String, call_plan: bool) -> Result<JarvisStatus, String> {
     blocking(move || {
         if !["x1", "x2", "middle"].contains(&talk.as_str()) && !clips::usable_key(&talk) { return Err("That key can't be used. Try F9 or Alt + a letter.".into()); }
         if clips::own_keys().contains(&talk) { return Err("That key already belongs to Clips.".into()); }
@@ -849,25 +882,59 @@ async fn jarvis_save(groq: String, eleven: String, lang: String, talk: String) -
         if !g.is_empty() { s.insert("groq_key".into(), g.into()); }
         if !e.is_empty() { s.insert("elevenlabs_key".into(), e.into()); }
         if lang == "en" || lang == "de" { s.insert("lang".into(), lang.as_str().into()); }
-        let text = serde_json::to_string_pretty(&serde_json::Value::Object(s)).map_err(|e| e.to_string())?;
-        let file = jarvis_file();
-        let _ = fs::create_dir_all(jarvis_dir());
-        let tmp = file.with_extension("json.tmp");
-        fs::write(&tmp, &text).map_err(|e| format!("Could not save: {e}"))?;
-        if fs::read_to_string(&tmp).ok().as_deref() != Some(text.as_str()) {
-            let _ = fs::remove_file(&tmp);
-            return Err("Could not save the keys (write was blocked).".into());
+        for (k, v, other) in [("brain", brain, "groq"), ("ears", ears, "groq"), ("speech", speech, "elevenlabs")] {
+            if v == "local" || v == other { s.insert(k.into(), v.into()); }
         }
-        fs::rename(&tmp, &file).map_err(|e| format!("Could not save: {e}"))?;
-        talk::reload();
-        // Jarvis reads its keys at start, so restart it
-        let was_ours = JARVIS_OURS.load(Ordering::SeqCst);
-        jarvis_kill();
-        let r = jarvis_spawn();
-        if !was_ours && r.is_ok() { JARVIS_OURS.store(true, Ordering::SeqCst); }
-        r?;
-        Ok(jarvis_status_now())
+        s.insert("call_plan".into(), call_plan.into());
+        jarvis_write(s)
     }).await
+}
+
+/// his Discord account for calls: the token is encrypted for this Windows user, an empty one removes it
+#[tauri::command]
+async fn jarvis_discord(token: String) -> Result<JarvisStatus, String> {
+    blocking(move || {
+        let mut s = jarvis_settings();
+        let t = token.trim().trim_matches('"');
+        for k in ["discord_token", "discord_friend", "discord_name"] { s.remove(k); }
+        if !t.is_empty() {
+            if t.len() < 40 || t.len() > 200 || t.chars().any(|c| c.is_whitespace()) { return Err("That does not look like a Discord token.".into()); }
+            let enc = plan::protect(t, true).ok_or("Windows could not encrypt the token.")?;
+            s.insert("discord_token".into(), enc.iter().map(|b| format!("{b:02x}")).collect::<String>().into());
+        }
+        jarvis_write(s)
+    }).await
+}
+#[tauri::command]
+async fn jarvis_friend(id: String, name: String) -> Result<JarvisStatus, String> {
+    blocking(move || {
+        if id.is_empty() || id.len() > 24 || !id.bytes().all(|c| c.is_ascii_digit()) { return Err("Unknown friend".into()); }
+        let mut s = jarvis_settings();
+        s.insert("discord_friend".into(), id.into());
+        s.insert("discord_name".into(), name.chars().take(40).collect::<String>().into());
+        jarvis_write(s)
+    }).await
+}
+
+/// save the settings and start Jarvis again, he reads them at start
+fn jarvis_write(s: serde_json::Map<String, serde_json::Value>) -> Result<JarvisStatus, String> {
+    let text = serde_json::to_string_pretty(&serde_json::Value::Object(s)).map_err(|e| e.to_string())?;
+    let file = jarvis_file();
+    let _ = fs::create_dir_all(jarvis_dir());
+    let tmp = file.with_extension("json.tmp");
+    fs::write(&tmp, &text).map_err(|e| format!("Could not save: {e}"))?;
+    if fs::read_to_string(&tmp).ok().as_deref() != Some(text.as_str()) {
+        let _ = fs::remove_file(&tmp);
+        return Err("Could not save the keys (write was blocked).".into());
+    }
+    fs::rename(&tmp, &file).map_err(|e| format!("Could not save: {e}"))?;
+    talk::reload();
+    let was_ours = JARVIS_OURS.load(Ordering::SeqCst);
+    jarvis_kill();
+    let r = jarvis_spawn();
+    if !was_ours && r.is_ok() { JARVIS_OURS.store(true, Ordering::SeqCst); }
+    r?;
+    Ok(jarvis_status_now())
 }
 
 #[tauri::command]
@@ -968,7 +1035,7 @@ fn main() {
             plan::apple_connect, plan::apple_disconnect, plan::apple_cal, plan::apple_sync, plan::remind::remind_list, plan::remind::remind_act,
             disks, stats, scan_folders, open_folder, cleanup_candidates, clean,
             autostart_list, autostart_set, autostart_remove, icons, themes, theme_set,
-            jarvis_status, jarvis_start, jarvis_save, open_url, open_link,
+            jarvis_status, jarvis_start, jarvis_save, jarvis_discord, jarvis_friend, parts::jarvis_part, parts::jarvis_part_stop, open_url, open_link,
             clips::clips_state, clips::clips_list, clips::clips_config, clips::clips_save, clips::clips_record,
             clips::clips_delete, clips::clips_copy, clips::clips_show, clips::clips_folder, clips::clips_strip, clips::clips_edit, clips::clips_edit_stop, clips::clips_has_mic, clips::clips_remove_mic,
             first_show, app_autostart, app_lang,

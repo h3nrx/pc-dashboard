@@ -11,6 +11,8 @@ import os
 import urllib.error
 import urllib.request
 
+import local
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 SETTINGS_FILE = os.path.join(HERE, "settings.json")
@@ -29,6 +31,14 @@ DEFAULTS = {
     "talk_button": "x2",                 # upper thumb button
     "talk_swallow": True,
     "cpu_alert": 70,
+    # where each part runs: "local" is this PC, the others need a key
+    "brain": "groq",
+    "ears": "groq",
+    "speech": "elevenlabs",
+    # calls through Discord, see call.py. The token is encrypted for this Windows user
+    "discord_token": "",
+    "discord_friend": "",
+    "call_plan": False,                  # also ring for events and to-dos
 }
 
 
@@ -71,16 +81,6 @@ def save(data):
     return merged, _write(SETTINGS_FILE, merged)
 
 
-def configured():
-    """Is this ready to run? A half-finished setup counts as not configured,
-    so the launcher goes back to the menu instead of starting a mute Jarvis."""
-    if not sources():
-        return False
-    s = load()
-    return bool((os.environ.get("GROQ_API_KEY") or s["groq_key"])
-                and (os.environ.get("ELEVENLABS_API_KEY") or s["elevenlabs_key"]))
-
-
 S = load()
 
 GROQ_KEY = os.environ.get("GROQ_API_KEY") or S["groq_key"]
@@ -90,6 +90,7 @@ ELEVEN_VOICE = os.environ.get("ELEVENLABS_VOICE") or S["voice"]
 TALK_BUTTON = str(S["talk_button"]).lower()
 TALK_SWALLOW = bool(S["talk_swallow"])
 CPU_ALERT = int(S["cpu_alert"])
+BRAIN, EARS, SPEECH = S["brain"], S["ears"], S["speech"]
 
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
 ELEVEN_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
@@ -106,11 +107,19 @@ def post(url, payload, headers, timeout=30):
         return r.read()
 
 
-def groq(payload, timeout=30):
-    """One chat completion. Returns the message dict."""
-    raw = post(GROQ_URL, payload,
-               {"Authorization": "Bearer " + GROQ_KEY,
-                "Content-Type": "application/json"}, timeout)
+def brain(payload, timeout=60):
+    """One chat completion, here or at Groq - both speak the same format.
+    Returns the message dict."""
+    if BRAIN == "local":
+        local.start_brain()
+        raw = post(local.URL + "/v1/chat/completions",
+                   {**payload, "model": local.MODEL, "reasoning_effort": "none",
+                    "temperature": 0.2},        # a small model starts to make things up above that
+                   {"Content-Type": "application/json"}, 180)   # the first one loads the model
+    else:
+        raw = post(GROQ_URL, {**payload, "model": GROQ_MODEL, "reasoning_effort": "low"},
+                   {"Authorization": "Bearer " + GROQ_KEY,
+                    "Content-Type": "application/json"}, timeout)
     return json.loads(raw)["choices"][0]["message"]
 
 

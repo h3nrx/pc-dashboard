@@ -60,6 +60,8 @@
 ### Jarvis (optional)
 
 - Sprachassistent: Taste oder Maustaste halten und sprechen
+- Läuft kostenlos auf deinem PC oder online mit deinen eigenen Keys
+- Ruft dich über Discord an, wenn du es sagst, oder bei Terminen und To-dos
 - Öffnet Apps und Websites, steuert Medien, Lautstärke und Fenster
 
 ### Desktop-Widgets
@@ -109,12 +111,26 @@ Das Passwort wird von Windows verschlüsselt (DPAPI), nur für dein Windows-Kont
 <details>
 <summary>Jarvis</summary>
 
-Jarvis braucht [Python](https://www.python.org/downloads/) und deine eigenen API-Schlüssel:
+Klick auf die Jarvis-Karte in der Übersicht, um ihn einzurichten. Er braucht [Python](https://www.python.org/downloads/), und zwar Version 3.12 bis 3.14 für die Teile, die auf deinem PC laufen. Jeder Teil kann auf deinem PC oder online laufen:
 
-- **[Groq](https://console.groq.com/keys)** zum Verstehen und Antworten (nötig)
-- **[ElevenLabs](https://elevenlabs.io/app/settings/api-keys)** für die Stimme (optional, ohne antwortet Jarvis als Text)
+| Teil | Auf diesem PC | Online |
+| --- | --- | --- |
+| Gehirn | Qwen 4B mit Ollama, 5,2 GB, am besten mit einer Grafikkarte ab 6 GB | [Groq](https://console.groq.com/keys), braucht einen Key |
+| Ohren | Whisper, 0,6 GB | Groq, gleicher Key |
+| Stimme | Piper, 0,3 GB | [ElevenLabs](https://elevenlabs.io/app/settings/api-keys), braucht einen Key |
 
-Klick auf die Jarvis-Karte in der Übersicht, um die Schlüssel einzutragen und eine Sprechtaste zu wählen. Die Schlüssel bleiben nur auf deinem PC. Jarvis kann nur eine feste Liste von Aktionen nutzen, etwa Apps öffnen, tippen, Medientasten oder den PC sperren. Befehle ausführen kann es nicht.
+Was auf deinem PC läuft, ist kostenlos, hat kein Limit und schickt nichts raus. Es wird geladen, wenn du sprichst, und nach fünf ruhigen Minuten wieder entladen. Ohne Stimme antwortet Jarvis als Text. Jarvis kann nur eine feste Liste von Aktionen nutzen, etwa Apps öffnen, tippen, Medientasten oder den PC sperren. Befehle ausführen kann er nicht.
+
+**Anrufe.** Jarvis kann dich über Discord anrufen. Sag „ruf mich in 20 Minuten an, die Pizza ist fertig“ oder schalte Anrufe für Termine und To-dos ein. Er sagt, warum er anruft, dann könnt ihr reden. Hebst du nicht ab, schreibt er dir. Dein PC muss dafür an sein.
+
+> Discord erlaubt nicht, dass Programme einen normalen Account benutzen, und kann ihn jederzeit sperren. Nimm nur einen Account, der extra für Jarvis ist, nie deinen eigenen.
+
+1. Mach einen zweiten Discord-Account für Jarvis und füge ihn als Freund hinzu.
+2. Lade in „Jarvis einrichten“ die Discord-Anrufe herunter.
+3. Melde dich mit Jarvis' Account in einem privaten Browserfenster auf discord.com/app an. Drück `F12`, öffne „Netzwerk“, klick auf irgendeinen Chat, wähl eine Anfrage namens „messages“ und kopiere den Wert von „authorization“ unter „Anfrage-Header“. Das ist der Token.
+4. Füg ihn ein, klick auf „Verbinden“ und wähl dich aus. „Testanruf“ probiert es aus. Schließ das private Fenster, ohne dich abzumelden, sonst wird der Token ungültig.
+
+Der Token ist so viel wert wie das Passwort. Schick ihn nie jemandem. Er wird verschlüsselt für deinen Windows-Benutzer gespeichert.
 
 </details>
 
@@ -144,7 +160,7 @@ flowchart LR
   core --> ap[AirPlay-Empfänger<br>mDNS, RTSP, FairPlay]
   core <-->|CalDAV| icloud[(iCloud)]
   core --> jarvis[Jarvis · Python]
-  jarvis <--> apis[(Groq · ElevenLabs)]
+  jarvis <--> apis[(Dieser PC · Groq · ElevenLabs · Discord)]
 ```
 
 - Gebaut mit **[Tauri 2](https://tauri.app)**: ein kleiner Rust-Kern und eine Web-Oberfläche, eine statische `.exe` ohne zusätzliche Laufzeitumgebungen.
@@ -190,6 +206,7 @@ Die App liegt danach unter `src-tauri\target\release\pc-dashboard.exe`.
 
 - Kein Konto, keine Telemetrie. Online geht die App nur für Updates, den Rekorder-Download, Ping, iCloud (wenn du es verbindest) und Jarvis (wenn du es einrichtest).
 - Aufräumen verschiebt Dateien immer in den Papierkorb, nichts wird endgültig gelöscht.
+- Mit den Teilen auf deinem PC verlässt nichts, was du Jarvis sagst, den PC. Anrufe laufen über Discord.
 - Passwörter und API-Schlüssel bleiben auf deinem PC.
 - Das Deck läuft nur, solange du es einschaltest: eine kleine Seite in deinem Heimnetz, hinter deinem Passwort. Nichts geht übers Internet.
 
