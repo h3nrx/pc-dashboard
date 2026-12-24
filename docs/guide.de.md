@@ -22,6 +22,7 @@
 - Lange Aufnahmen mit `F10`, Hauptbildschirm mit Ton, Mikrofon optional
 - Nutzt die Grafikkarte (NVIDIA, AMD oder Intel), die CPU nur als letzte Wahl
 - Einfacher Editor: kürzen, teilen, Teile löschen oder stumm schalten, rückgängig
+- Dein Mikrofon nachträglich aus einem fertigen Clip entfernen (bei Clips mit Mikrofon, die ab dieser Version aufgenommen wurden)
 
 ### Sound
 

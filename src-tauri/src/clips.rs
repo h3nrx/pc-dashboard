@@ -26,6 +26,8 @@ use windows::Win32::UI::WindowsAndMessaging::{GetMessageW, PostThreadMessageW, M
 const RATE: u64 = 48_000;
 const FRAME: u64 = 4; // stereo, 16 bit
 const CHUNK: u64 = RATE * FRAME;
+/// name of the second sound track: only the PC, so the microphone can still be taken out later
+const NO_MIC: &str = "PC sound without microphone";
 const MAX_SECS: u32 = 600;
 const MIN_FREE: u64 = 5 << 30;
 const LOW_DISK: u64 = 2 << 30;          // below this the rolling buffer stops
@@ -503,20 +505,28 @@ fn write_clip(s: &Session, from: f64, to: f64, label: &str) -> Result<String, St
     let concat = s.dir.join(format!("{}.ffconcat", name.replace([' ', '(', ')'], "_")));
     fs::write(&concat, txt).map_err(|e| e.to_string())?;
     let tmp = s.dir.join(format!("{}.part.mp4", name.replace([' ', '(', ')'], "_")));
+    let (at0, stop) = ((begin.max(0.0) * RATE as f64) as u64 * FRAME, (end * RATE as f64) as u64 * FRAME);
+    // with a microphone the clip gets two tracks: everything (what players use) and only the PC sound
+    let mic = (at0 / CHUNK..=stop / CHUNK).any(|i| s.dir.join(format!("m{i:06}.pcm")).exists());
+    let handler = format!("handler_name={NO_MIC}");
+    let sound: &[&str] = if mic {
+        &["-ac", "4", "-i", "pipe:0", "-filter_complex", "[1:a]asplit=2[x][y];[x]pan=stereo|c0=c0|c1=c1[all];[y]pan=stereo|c0=c2|c1=c3[pc]",
+          "-map", "0:v", "-map", "[all]", "-map", "[pc]", "-disposition:a:0", "default", "-disposition:a:1", "0", "-metadata:s:a:1", &handler]
+    } else { &["-ac", "2", "-i", "pipe:0", "-map", "0:v", "-map", "1:a"] };
     let mut child = Command::new(ffmpeg()).current_dir(&s.dir).creation_flags(NO_WINDOW)
         .args(["-hide_banner", "-nostats", "-loglevel", "error", "-y", "-threads", "2", "-f", "concat", "-safe", "0", "-i"]).arg(&concat)
-        .args(["-f", "s16le", "-ar", "48000", "-ac", "2", "-i", "pipe:0", "-map", "0:v", "-map", "1:a",
-               "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-colorspace", "bt470bg", "-color_range", "tv", "-movflags", "+faststart"]).arg(&tmp)
+        .args(["-f", "s16le", "-ar", "48000"]).args(sound)
+        .args(["-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-colorspace", "bt470bg", "-color_range", "tv", "-movflags", "+faststart"]).arg(&tmp)
         .stdin(Stdio::piped()).stdout(Stdio::null())
         .stderr(File::create(s.dir.join("save-error.txt")).map_err(|e| e.to_string())?)
         .spawn().map_err(|e| e.to_string())?;
     tie_to_app(&child);
     if let Some(mut pipe) = child.stdin.take() {
-        let (mut at, stop) = ((begin.max(0.0) * RATE as f64) as u64 * FRAME, (end * RATE as f64) as u64 * FRAME);
+        let mut at = at0;
         while at < stop {
             let (idx, off) = (at / CHUNK, (at % CHUNK) as usize);
             let n = ((CHUNK as usize) - off).min((stop - at) as usize);
-            let mut mix = vec![0u8; n];
+            let (mut mix, mut pc) = (vec![0u8; n], vec![0u8; n]);
             for src in ["s", "m"] {
                 let Ok(mut f) = File::open(s.dir.join(format!("{src}{idx:06}.pcm"))) else { continue };
                 let mut b = Vec::with_capacity(CHUNK as usize);
@@ -526,6 +536,13 @@ fn write_clip(s: &Session, from: f64, to: f64, label: &str) -> Result<String, St
                     let v = i16::from_le_bytes([o[0], o[1]]).saturating_add(i16::from_le_bytes([i[0], i[1]]));
                     o.copy_from_slice(&v.to_le_bytes());
                 }
+                if src == "s" { pc.copy_from_slice(&mix); }
+            }
+            // four channels per frame: left and right of everything, then of the PC alone
+            if mic {
+                let mut both = Vec::with_capacity(n * 2);
+                for (a, b) in mix.chunks_exact(FRAME as usize).zip(pc.chunks_exact(FRAME as usize)) { both.extend_from_slice(a); both.extend_from_slice(b); }
+                mix = both;
             }
             if pipe.write_all(&mix).is_err() { break; }
             at += n as u64;
@@ -834,12 +851,46 @@ pub fn clips_show(name: String) -> Result<(), String> {
 }
 
 /* ---------- simple editor: keep some parts, mute some, save as a new clip ---------- */
-fn probe(p: &Path) -> Option<(f64, bool)> {
+/// length, has sound, has a second track without the microphone
+fn probe(p: &Path) -> Option<(f64, bool, bool)> {
     let out = Command::new(ffmpeg()).creation_flags(NO_WINDOW | LOW).args(["-hide_banner", "-i"]).arg(p).output().ok()?;
     let txt = String::from_utf8_lossy(&out.stderr).to_string();
     let d = txt.split("Duration: ").nth(1)?.split(',').next()?.to_string();
     let secs = d.split(':').try_fold(0.0, |a, x| x.trim().parse::<f64>().ok().map(|v| a * 60.0 + v))?;
-    Some((secs, txt.contains("Audio:")))
+    Some((secs, txt.contains("Audio:"), txt.contains(NO_MIC)))
+}
+/// a name for a changed copy that is not taken yet: "Clip … (tag)", "Clip … (tag 2)"
+fn free_name(base: &str, tag: &str) -> String {
+    let (mut name, mut n) = (format!("{base} ({tag})"), 2);
+    while folder().join(format!("{name}.mp4")).exists() { name = format!("{base} ({tag} {n})"); n += 1; }
+    name
+}
+
+/// true if the microphone can still be taken out of this clip
+#[tauri::command]
+pub async fn clips_has_mic(name: String) -> Result<bool, String> {
+    blocking(move || Ok(probe(&clip_path(&name)?).map_or(false, |p| p.2))).await
+}
+/// saves a copy that only has the PC sound; nothing is encoded again, so it is quick and looks the same
+#[tauri::command]
+pub async fn clips_remove_mic(name: String) -> Result<String, String> {
+    blocking(move || {
+        let src = clip_path(&name)?;
+        if !probe(&src).ok_or("Could not read the clip")?.2 { return Err("This clip has no separate microphone".into()); }
+        let out_name = free_name(&name, if german() { "ohne Mikro" } else { "no mic" });
+        let out = folder().join(format!("{out_name}.mp4"));
+        let tmp = folder().join(format!("{out_name}.mp4.part"));
+        let r = Command::new(ffmpeg()).creation_flags(NO_WINDOW | LOW).args(["-hide_banner", "-nostats", "-loglevel", "error", "-y", "-i"]).arg(&src)
+            .args(["-map", "0:v:0", "-map", "0:a:1", "-c", "copy", "-disposition:a:0", "default", "-metadata:s:a:0", "handler_name=SoundHandler",
+                   "-movflags", "+faststart", "-f", "mp4"]).arg(&tmp).output().map_err(|e| e.to_string())?;
+        if !r.status.success() {
+            let _ = fs::remove_file(&tmp);
+            return Err(format!("Could not remove the microphone. {}", String::from_utf8_lossy(&r.stderr).lines().last().unwrap_or("")));
+        }
+        fs::rename(&tmp, &out).map_err(|e| e.to_string())?;
+        make_thumb(&out);
+        Ok(out_name)
+    }).await
 }
 
 /// a row of small pictures for the timeline
@@ -847,7 +898,7 @@ fn probe(p: &Path) -> Option<(f64, bool)> {
 pub async fn clips_strip(name: String) -> Result<String, String> {
     blocking(move || {
         let p = clip_path(&name)?;
-        let (secs, _) = probe(&p).ok_or("Could not read the clip")?;
+        let (secs, ..) = probe(&p).ok_or("Could not read the clip")?;
         let jpg = thumbs().join(format!("{name}~strip.jpg"));
         if !jpg.exists() {
             let n = 12;
@@ -867,23 +918,23 @@ static EDIT: Mutex<Option<Arc<Mutex<Child>>>> = Mutex::new(None);
 pub async fn clips_edit(name: String, parts: Vec<Part>) -> Result<String, String> {
     blocking(move || {
         let src = clip_path(&name)?;
-        let (secs, audio) = probe(&src).ok_or("Could not read the clip")?;
+        let (secs, audio, mic) = probe(&src).ok_or("Could not read the clip")?;
         let parts: Vec<Part> = parts.into_iter().map(|p| Part { a: p.a.max(0.0), b: p.b.min(secs), mute: p.mute }).filter(|p| p.b - p.a >= 0.05).collect();
         if parts.is_empty() || parts.len() > 200 || parts.windows(2).any(|w| w[1].a < w[0].b - 0.001) { return Err("Nothing left to save".into()); }
         let total: f64 = parts.iter().map(|p| p.b - p.a).sum();
+        // a clip with a removable microphone keeps both tracks
+        let tracks = if mic { 2 } else { audio as usize };
         let mut fc = String::new();
         for (i, p) in parts.iter().enumerate() {
             fc += &format!("[0:v]trim=start={:.3}:end={:.3},setpts=PTS-STARTPTS[v{i}];", p.a, p.b);
-            if audio { fc += &format!("[0:a]atrim=start={:.3}:end={:.3},asetpts=PTS-STARTPTS{}[a{i}];", p.a, p.b, if p.mute { ",volume=0" } else { "" }); }
+            for t in 0..tracks { fc += &format!("[0:a:{t}]atrim=start={:.3}:end={:.3},asetpts=PTS-STARTPTS{}[a{i}_{t}];", p.a, p.b, if p.mute { ",volume=0" } else { "" }); }
         }
-        for i in 0..parts.len() { fc += &format!("[v{i}]{}", if audio { format!("[a{i}]") } else { String::new() }); }
-        fc += &format!("concat=n={}:v=1:a={}[v]{}", parts.len(), audio as u8, if audio { "[a]" } else { "" });
+        for i in 0..parts.len() { fc += &format!("[v{i}]{}", (0..tracks).map(|t| format!("[a{i}_{t}]")).collect::<String>()); }
+        fc += &format!("concat=n={}:v=1:a={tracks}[v]{}", parts.len(), (0..tracks).map(|t| format!("[a{t}]")).collect::<String>());
 
         let base = name.trim_end_matches(" (edited)").trim_end_matches(" (bearbeitet)").to_string();
         let tag = if german() { "bearbeitet" } else { "edited" };
-        let mut out_name = format!("{base} ({tag})");
-        let mut n = 2;
-        while folder().join(format!("{out_name}.mp4")).exists() { out_name = format!("{base} ({tag} {n})"); n += 1; }
+        let out_name = free_name(&base, tag);
         let out = folder().join(format!("{out_name}.mp4"));
         let tmp = folder().join(format!("{out_name}.mp4.part"));      // not .mp4, so the list never shows it half done
 
@@ -901,7 +952,9 @@ pub async fn clips_edit(name: String, parts: Vec<Part>) -> Result<String, String
             let mut c = Command::new(ffmpeg());
             c.creation_flags(NO_WINDOW | LOW).args(["-hide_banner", "-nostats", "-loglevel", "error", "-y", "-i"]).arg(&src)
                 .args(["-filter_complex", &fc, "-map", "[v]"]);
-            if audio { c.args(["-map", "[a]", "-c:a", "aac", "-b:a", "192k"]); }
+            for t in 0..tracks { c.args(["-map", &format!("[a{t}]")]); }
+            if audio { c.args(["-c:a", "aac", "-b:a", "192k"]); }
+            if mic { c.args(["-disposition:a:0", "default", "-disposition:a:1", "0", "-metadata:s:a:1", &format!("handler_name={NO_MIC}")]); }
             c.args(enc).args(["-pix_fmt", "yuv420p", "-colorspace", "bt470bg", "-color_range", "tv", "-movflags", "+faststart", "-progress", "pipe:1", "-f", "mp4"])
                 .arg(&tmp).stdout(Stdio::piped()).stderr(Stdio::piped());
             let mut child = c.spawn().map_err(|e| e.to_string())?;
@@ -991,6 +1044,88 @@ mod tests {
             let _ = windows::Win32::Foundation::CloseHandle(ev);
             assert!(frames > 0);
         }
+    }
+}
+
+#[cfg(test)]
+mod mic_tests {
+    use super::*;
+    /// how loud a tone is in one sound track
+    fn tone(p: &Path, track: usize, hz: f64) -> f64 {
+        let out = Command::new(ffmpeg()).args(["-loglevel", "error", "-i"]).arg(p)
+            .args(["-map", &format!("0:a:{track}"), "-ac", "1", "-ar", "48000", "-f", "s16le", "-"]).output().unwrap().stdout;
+        // short blocks: a cut makes the tone jump, which would cancel out over the whole file
+        let blocks: Vec<f64> = out.chunks_exact(9600).map(|block| {
+            let (mut re, mut im) = (0.0, 0.0);
+            for (i, b) in block.chunks_exact(2).enumerate() {
+                let (v, w) = (i16::from_le_bytes([b[0], b[1]]) as f64, i as f64 / RATE as f64 * hz * std::f64::consts::TAU);
+                re += v * w.cos(); im += v * w.sin();
+            }
+            2.0 * (re * re + im * im).sqrt() / 4800.0
+        }).collect();
+        blocks.iter().sum::<f64>() / blocks.len().max(1) as f64
+    }
+    fn tracks(p: &Path) -> usize {
+        let e = Command::new(ffmpeg()).arg("-hide_banner").arg("-i").arg(p).output().unwrap().stderr;
+        String::from_utf8_lossy(&e).matches("Audio:").count()
+    }
+    /// PC sound is a 440 Hz tone, the microphone 1000 Hz. Needs ffmpeg: set FFMPEG_EXE, then cargo test -- --ignored remove_mic
+    #[test]
+    #[ignore]
+    fn remove_mic() {
+        // everything happens in a temporary folder, never in your own clips or settings
+        let root = std::env::temp_dir().join(format!("pc-dashboard-test-{}", std::process::id()));
+        std::env::set_var("LOCALAPPDATA", &root);
+        fs::create_dir_all(data()).unwrap();
+        fs::copy(std::env::var("FFMPEG_EXE").expect("FFMPEG_EXE"), data().join("ffmpeg.exe")).unwrap();
+        st(|s| { s.cfg = Cfg { folder: root.join("clips").to_string_lossy().into(), encoder: 3, ..Cfg::default() } });
+        let run = tauri::async_runtime::block_on::<std::pin::Pin<Box<dyn std::future::Future<Output = Result<String, String>>>>>;
+
+        let make = |label: &str, mic: bool| {
+            let dir = root.join(label);
+            fs::create_dir_all(&dir).unwrap();
+            assert!(Command::new(ffmpeg()).current_dir(&dir).args(["-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=320x180:r=30:d=6", "-c:v", "libx264", "-g", "15", "-bf", "0",
+                "-f", "segment", "-segment_time", "0.5", "-segment_format", "matroska", "-segment_list", "list.csv", "-segment_list_type", "csv", "v%06d.mkv"]).status().unwrap().success());
+            for (name, hz, on) in [("s", 440.0, true), ("m", 1000.0, mic)] {
+                if !on { continue; }
+                for sec in 0..6u64 {
+                    let pcm: Vec<u8> = (0..RATE).flat_map(|i| {
+                        let v = (((sec * RATE + i) as f64 / RATE as f64 * hz * std::f64::consts::TAU).sin() * 8000.0) as i16;
+                        [v.to_le_bytes(), v.to_le_bytes()].concat()
+                    }).collect();
+                    fs::write(dir.join(format!("{name}{sec:06}.pcm")), pcm).unwrap();
+                }
+            }
+            let child = Command::new(ffmpeg()).arg("-version").stdout(Stdio::null()).spawn().unwrap();
+            let s = Session { dir, start: Instant::now(), stop: Arc::new(AtomicBool::new(false)), child: Mutex::new(child) };
+            stem(Path::new(&write_clip(&s, 1.0, 5.0, label).unwrap()))
+        };
+        let file = |n: &str| folder().join(format!("{n}.mp4"));
+        let check = |n: &str, want_tracks: usize, mic_in_first: bool| {
+            let p = file(n);
+            assert_eq!(tracks(&p), want_tracks, "{n}");
+            assert!(tone(&p, 0, 440.0) > 5000.0, "PC sound missing in {n}");
+            let m = tone(&p, 0, 1000.0);
+            assert!(if mic_in_first { m > 5000.0 } else { m < 50.0 }, "{n}: microphone {m}");
+            assert_eq!(probe(&p).unwrap().2, want_tracks == 2, "{n}");
+        };
+
+        let clip = make("Clip", true);
+        check(&clip, 2, true);
+        assert!(tone(&file(&clip), 1, 1000.0) < 50.0 && tone(&file(&clip), 1, 440.0) > 5000.0);
+        let quiet = run(Box::pin(clips_remove_mic(clip.clone()))).unwrap();
+        check(&quiet, 1, false);
+        assert!((probe(&file(&quiet)).unwrap().0 - probe(&file(&clip)).unwrap().0).abs() < 0.1);
+        assert!(run(Box::pin(clips_remove_mic(quiet))).is_err());
+        // the microphone can still go after cutting
+        let cut = run(Box::pin(clips_edit(clip.clone(), vec![Part { a: 0.5, b: 1.5, mute: false }, Part { a: 2.0, b: 3.0, mute: false }]))).unwrap();
+        check(&cut, 2, true);
+        check(&run(Box::pin(clips_remove_mic(cut))).unwrap(), 1, false);
+        // without a microphone nothing changes
+        let plain = make("Plain", false);
+        check(&plain, 1, false);
+        check(&run(Box::pin(clips_edit(plain, vec![Part { a: 0.5, b: 2.0, mute: false }]))).unwrap(), 1, false);
+        let _ = fs::remove_dir_all(&root);
     }
 }
 
