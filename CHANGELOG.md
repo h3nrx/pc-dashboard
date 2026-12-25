@@ -2,6 +2,18 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.1.1 - No more Themes tab · 25 Dec 2026
+
+- The Themes tab is gone, together with its tile on the overview. What it had switched on or off stays that way.
+- Looks, widgets and which tabs you see are still in **Customize**.
+
+<details><summary>Deutsch</summary>
+
+- Der Themes-Tab ist weg, samt Kachel auf der Übersicht. Was dort ein- oder ausgeschaltet war, bleibt so.
+- Looks, Widgets und welche Tabs du siehst, findest du weiter unter **Anpassen**.
+
+</details>
+
 ## 1.1.0 - Jarvis on your PC · 25 Dec 2026
 
 **Jarvis**

@@ -45,7 +45,6 @@ fn env_path(var: &str) -> PathBuf { PathBuf::from(std::env::var(var).unwrap_or_d
 fn home() -> PathBuf { env_path("USERPROFILE") }
 fn local() -> PathBuf { env_path("LOCALAPPDATA") }
 fn roaming() -> PathBuf { env_path("APPDATA") }
-fn base() -> PathBuf { home().join(r"Documents\ALL IN HERE") }
 
 fn run(exe: &str, args: &[&str]) -> Result<String, String> {
     let out = Command::new(exe).args(args).creation_flags(NO_WINDOW).output().map_err(|e| e.to_string())?;
@@ -638,79 +637,6 @@ async fn icons(sources: Vec<String>) -> HashMap<String, String> {
     .await
 }
 
-// ---------------------------------------------------------------- desktop themes
-
-#[derive(Serialize)]
-struct Theme { id: &'static str, name: &'static str, desc: &'static str, on: bool, available: bool, hint: &'static str }
-
-fn task_on(name: &str) -> Option<bool> {
-    let out = run("schtasks", &["/Query", "/TN", &format!(r"\h3nrx\{name}"), "/FO", "LIST"]).ok()?;
-    Some(!(out.contains("Deaktiviert") || out.contains("Disabled")))
-}
-
-fn vencord_settings() -> PathBuf { roaming().join(r"Vencord\settings\settings.json") }
-const DISCORD_THEME: &str = "h3nrx-chrome.theme.css";
-
-fn theme_list() -> Vec<Theme> {
-    let b = base();
-    let t = |id, name, desc, on: Option<bool>, hint| Theme { id, name, desc, on: on.unwrap_or(false), available: on.is_some(), hint };
-
-    let cursor = RegKey::predef(HKEY_CURRENT_USER).open_subkey(r"Control Panel\Cursors").ok().filter(|_| b.join(r"h3nrx Mauszeiger\mauszeiger.ps1").exists())
-        .map(|k| k.get_value::<String, _>("").unwrap_or_default() == "h3nrx");
-    let discord = fs::read_to_string(vencord_settings()).ok().filter(|_| roaming().join(r"Vencord\themes").join(DISCORD_THEME).exists()).and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
-        .map(|v| v["enabledThemes"].as_array().map(|a| a.iter().any(|x| x == DISCORD_THEME)).unwrap_or(false));
-
-    vec![
-        t("startup", "Boot screen", "Chrome loading bar right after login", task_on("h3nrx-startup"), ""),
-        t("saver", "Screensaver", "F6 toggles it, every other key is locked", task_on("h3nrx-screensaver"), ""),
-        t("icons", "Taskbar icons", "Chrome icons for Discord, Spotify, Chrome …", task_on("h3nrx-icons"), ""),
-        t("cursor", "Cursors", "Chrome pointers with loading animation", cursor, ""),
-        t("discord", "Discord theme", "Glass with chrome accents, via Vencord", discord, "Restart Discord to apply"),
-    ]
-}
-
-#[tauri::command]
-async fn themes() -> Vec<Theme> { blocking(theme_list).await }
-
-fn set_vencord_theme(on: bool) -> Result<(), String> {
-    let path = vencord_settings();
-    let text = fs::read_to_string(&path).map_err(|_| "Vencord settings not found")?;
-    let mut v: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    let list = v["enabledThemes"].as_array().cloned().unwrap_or_default();
-    let mut list: Vec<serde_json::Value> = list.into_iter().filter(|x| x != DISCORD_THEME).collect();
-    if on { list.push(DISCORD_THEME.into()) }
-    v["enabledThemes"] = serde_json::Value::Array(list);
-    fs::write(&path, serde_json::to_string_pretty(&v).unwrap()).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn theme_set(id: String, on: bool) -> Result<Vec<Theme>, String> {
-    blocking(move || {
-        let b = base();
-        let task = |name: &str| run("schtasks", &["/Change", "/TN", &format!(r"\h3nrx\{name}"), if on { "/ENABLE" } else { "/DISABLE" }]).map(|_| ());
-        let mode = if on { "apply" } else { "restore" };
-        match id.as_str() {
-            "startup" => task("h3nrx-startup")?,
-            "saver" => {
-                let exe = b.join(r"h3nrx Bildschirmschoner\h3nrx-screensaver.exe");
-                if on {
-                    task("h3nrx-screensaver")?;
-                    Command::new(&exe).creation_flags(NO_WINDOW).spawn().map_err(|e| e.to_string())?;
-                } else {
-                    let _ = Command::new(&exe).arg("--quit").creation_flags(NO_WINDOW).status();
-                    task("h3nrx-screensaver")?;
-                }
-            }
-            "icons" => { ps_file(&b.join(r"h3nrx Taskbar Icons\taskbar-icons.ps1"), &["-Mode", mode])?; }
-            "cursor" => { ps_file(&b.join(r"h3nrx Mauszeiger\mauszeiger.ps1"), &[mode])?; }
-            "discord" => set_vencord_theme(on)?,
-            _ => return Err("unknown".into()),
-        }
-        Ok(theme_list())
-    })
-    .await
-}
-
 // ---------------------------------------------------------------- jarvis
 
 const JARVIS_PORT: u16 = 8765;
@@ -1036,7 +962,7 @@ fn main() {
             plan::plan_get, plan::todos_save, plan::event_save, plan::event_delete, plan::plan_settings,
             plan::apple_connect, plan::apple_disconnect, plan::apple_cal, plan::apple_sync, plan::remind::remind_list, plan::remind::remind_act,
             disks, stats, scan_folders, open_folder, cleanup_candidates, clean,
-            autostart_list, autostart_set, autostart_remove, icons, themes, theme_set,
+            autostart_list, autostart_set, autostart_remove, icons,
             jarvis_status, jarvis_start, jarvis_save, jarvis_discord, jarvis_friend, parts::jarvis_part, parts::jarvis_part_stop, open_url, open_link,
             clips::clips_state, clips::clips_list, clips::clips_config, clips::clips_save, clips::clips_record,
             clips::clips_delete, clips::clips_copy, clips::clips_show, clips::clips_folder, clips::clips_strip, clips::clips_edit, clips::clips_edit_stop, clips::clips_has_mic, clips::clips_remove_mic,

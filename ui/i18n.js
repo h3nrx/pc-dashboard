@@ -21,7 +21,6 @@ const DE = {
   "Overview": "Übersicht", "Storage": "Speicher", "Startup apps": "Autostart", "Settings": "Einstellungen",
   "Clean up and see what eats your space": "Aufräumen und sehen, was Platz frisst",
   "Everything that launches when Windows starts": "Alles, was mit Windows startet",
-  "Desktop themes found on this PC": "Desktop-Themes, die auf diesem PC gefunden wurden",
   "Customize": "Anpassen", "Looks, widgets and which tabs you see": "Looks, Widgets und welche Tabs du siehst", "How the app works": "Wie die App arbeitet", "You": "Du", 
   "Uptime": "Laufzeit", "Cancel": "Abbrechen", "Yes, do it": "Ja, machen", "Save": "Speichern", "Saving …": "Speichert …", "Loading …": "Lädt …",
   "Minimize": "Minimieren", "Close": "Schließen", "System": "System", "Shortcut": "Verknüpfung", "Task": "Aufgabe",
@@ -31,7 +30,7 @@ const DE = {
   "That key already belongs to Clips.": "Die Taste gehört schon zu den Clips.", "That key already belongs to Jarvis.": "Die Taste gehört schon Jarvis.",
   "free": "frei", "used": "belegt", "total": "gesamt", "Processor load": "Prozessorlast", "Memory": "Arbeitsspeicher", "GPU": "Grafikkarte",
   "No graphics card found": "Keine Grafikkarte gefunden", "Can be cleaned": "Kann weg", "searching": "sucht", "all clean": "alles sauber",
-  "only stuff to review": "nur Sachen zum Prüfen", "Desktop themes": "Desktop-Themes", "turned on": "eingeschaltet",
+  "only stuff to review": "nur Sachen zum Prüfen",
   // jarvis
   "Checking …": "Prüft …", "API keys": "API-Keys", "Not installed": "Nicht installiert", "Offline": "Offline", "Online": "Online",
   "Listening": "Hört zu", "Thinking": "Denkt nach", "Speaking": "Spricht", "Starting …": "Startet …", "Jarvis is starting …": "Jarvis startet …",
@@ -68,13 +67,6 @@ const DE = {
   "Remove leftover entry?": "Rest entfernen?", "This app isn't installed anymore. Only the dead startup entry gets removed.": "Die App ist nicht mehr installiert. Nur der tote Autostart-Eintrag wird entfernt.",
   "not installed": "nicht installiert", "Removed": "Entfernt", "Starts with Windows again": "Startet wieder mit Windows", "Won't start with Windows anymore": "Startet nicht mehr mit Windows",
   "This is a system entry, it needs admin rights.": "Das ist ein Systemeintrag, er braucht Adminrechte.", "That app is still installed. Just switch it off instead.": "Die App ist noch installiert. Schalte sie einfach aus.",
-  // themes
-  "Your desktop looks": "Deine Desktop-Looks", "Switch any of them on or off. Nothing gets deleted.": "Schalte alles einzeln an oder aus. Nichts wird gelöscht.",
-  "Turned on": "Eingeschaltet", "Turned off": "Ausgeschaltet", "That didn't work": "Das hat nicht geklappt",
-  "Boot screen": "Startbildschirm", "Screensaver": "Bildschirmschoner", "Taskbar icons": "Taskleisten-Icons", "Cursors": "Mauszeiger", "Discord theme": "Discord-Theme",
-  "Chrome loading bar right after login": "Chrom-Ladebalken direkt nach der Anmeldung", "F6 toggles it, every other key is locked": "F6 schaltet ihn um, alle anderen Tasten sind gesperrt",
-  "Chrome icons for Discord, Spotify, Chrome …": "Chrom-Icons für Discord, Spotify, Chrome …", "Chrome pointers with loading animation": "Chrom-Zeiger mit Ladeanimation",
-  "No desktop themes on this PC.": "Keine Desktop-Themes auf diesem PC.", "Glass with chrome accents, via Vencord": "Glas mit Chrom-Akzenten, über Vencord",
   // clip editor
   "Cut": "Schneiden", "Split": "Teilen", "Delete part": "Teil löschen", "Restore": "Zurückholen", "Mute part": "Teil stumm", "Sound on": "Ton an",
   "Stop": "Stopp", "Saved as a new clip": "Als neuer Clip gespeichert", "At least one part has to stay": "Mindestens ein Teil muss bleiben",
@@ -133,7 +125,7 @@ const DE = {
   "Small": "Klein", "Normal": "Normal", "High": "Hoch", "Save folder": "Speicherordner", "Change": "Ändern",
   "Starts with Windows now": "Startet jetzt mit Windows", 
   // sidebar
-  "Notes": "Notizen", "Games & media": "Spiele & Medien", "Tools": "Tools", "Themes": "Themes",
+  "Notes": "Notizen", "Games & media": "Spiele & Medien", "Tools": "Tools",
   "Collapse sidebar": "Seitenleiste einklappen", "Expand sidebar": "Seitenleiste ausklappen",
   "Crosshair and ping": "Fadenkreuz und Ping", "What's playing and the volume of every app": "Was läuft und die Lautstärke jeder App",
   "Sticky notes that stay on top of everything": "Notizzettel, die über allem bleiben", "Now playing and volume per app": "Läuft gerade und Lautstärke pro App",

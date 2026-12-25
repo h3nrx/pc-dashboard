@@ -79,8 +79,7 @@ function applyHidden(list) {
   $("#jarvis").hidden = list.includes("jarvis");
   document.querySelector(".top-row").classList.toggle("solo", list.includes("jarvis"));
   document.querySelectorAll(".tile").forEach((t) => {
-    const alt = t.dataset.alt;           // takes the place of another tile when that one is hidden
-    t.hidden = list.includes(t.dataset.go) || (alt && !list.includes(alt));
+    t.hidden = list.includes(t.dataset.go);
   });
   document.querySelector(".tiles").hidden = ![...document.querySelectorAll(".tile")].some((t) => !t.hidden);
   if (list.includes(current)) go("overview"); else moveIndicator();
@@ -101,7 +100,6 @@ const PAGES = {
   clips: ["Clips", () => "Your whole screen, saved whenever something good happens"],
   storage: ["Storage", () => "Clean up and see what eats your space"],
   autostart: ["Startup apps", () => "Everything that launches when Windows starts"],
-  themes: ["Themes", () => "Desktop themes found on this PC"],
   custom: ["Customize", () => "Looks, widgets and which tabs you see"],
   settings: ["Settings", () => "How the app works"],
 };
@@ -403,44 +401,6 @@ async function loadAutostart() {
       if (src && !el.querySelector("img")) el.innerHTML = `<img src="${src}" alt="">`;
     });
   }
-}
-
-/* ---------- themes ---------- */
-const THEME_ICON = { startup: "i-monitor", saver: "i-moon", icons: "i-grid", cursor: "i-cursor", discord: "i-chat" };
-function renderThemes(all) {
-  const list = all.filter((t) => t.available);      // only what is really on this PC
-  const on = list.filter((t) => t.on).length;
-  $("#t-themes").textContent = `${on} of ${list.length}`;
-  $("#t-themes-s").textContent = "turned on";
-  $("#theme-counts").innerHTML = `<span class="on">${on} on</span><span>${list.length - on} off</span>`;
-  $("#theme-grid").innerHTML = list.map((t) => `
-    <div class="row theme ${t.on ? "is-on" : ""}">
-      <svg class="ico"><use href="#${THEME_ICON[t.id] || "i-spark"}"/></svg>
-      <div class="main">
-        <div class="name">${esc(t.name)}</div>
-        <div class="sub">${esc(t.desc)}</div>
-      </div>
-      <button class="sw ${t.on ? "on" : ""}" data-id="${t.id}" aria-label="on/off"></button>
-    </div>`).join("") || `<div class="empty">${icon("i-spark")}No desktop themes on this PC.</div>`;
-  $("#theme-grid").querySelectorAll(".sw").forEach((s) => (s.onclick = async () => {
-    const want = !s.classList.contains("on");
-    s.classList.add("busy");
-    $("#theme-grid").querySelectorAll(".sw").forEach((x) => (x.disabled = true));
-    try {
-      renderThemes(await invoke("theme_set", { id: s.dataset.id, on: want }));
-      toast(want ? "Turned on" : "Turned off");
-    } catch (e) {
-      toast(String(e).slice(0, 160) || "That didn't work", true);
-      renderThemes(await invoke("themes"));
-    }
-  }));
-}
-async function loadThemes() {
-  const list = await invoke("themes");
-  renderThemes(list);
-  if (!list.some((t) => t.available)) try {
-    if (!localStorage.getItem("themes-checked")) { localStorage.setItem("themes-checked", "1"); await hideTab("themes", true); }
-  } catch {}
 }
 
 /* ---------- jarvis ---------- */
@@ -1256,7 +1216,6 @@ setInterval(() => { if (!hidden && (current === "clips" || cs?.recording != null
   await clipState();
   if (cs && cs.lang !== LANG) return useLang(cs.lang);    // the saved setting wins
   try { const p = sessionStorage.getItem("page"); sessionStorage.removeItem("page"); if (PAGES[p]) go(p); } catch {}
-  loadThemes().catch(console.error);
   loadCleanup().catch(console.error);
   loadAutostart().catch(console.error);
   meter();
