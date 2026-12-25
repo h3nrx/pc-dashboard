@@ -435,7 +435,7 @@ main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .row.set .btn { flex: none; }
 .seg button:disabled { opacity: .4; cursor: not-allowed; }
 .clip-head { flex: none; display: flex; align-items: center; gap: 14px; padding: 0 4px 0 0; color: var(--muted); font-size: 13px; }
-.clip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-bottom: 14px; }
+.clip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; padding-bottom: 14px; }
 .clip-grid .empty { grid-column: 1 / -1; padding: 70px 0; }
 .clip { display: flex; flex-direction: column; text-align: left; padding: 8px 8px 12px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--edge); transition: border-color .25s, transform .25s var(--ease); }
 .clip:hover { border-color: var(--line-hi); transform: translateY(-3px); }
@@ -499,7 +499,7 @@ html.has-cover[data-page="sound"] .coverbg { opacity: 1; }
 .bauble { animation: sway 5.5s ease-in-out infinite; }
 @keyframes bulb { 50% { opacity: .38; } }
 @keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-.look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; padding: 2px 22px 10px; }
+.look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; padding: 2px 22px 10px; }
 .look { text-align: left; padding: 6px 6px 10px; border-radius: 15px; border: 1px solid var(--line); background: rgba(255,255,255,.03); transition: border-color .2s, transform .25s var(--ease); }
 .look:hover { border-color: var(--line-hi); transform: translateY(-2px); }
 .look.on { border-color: var(--c2); box-shadow: 0 0 0 1px var(--c2); }
@@ -1056,3 +1056,37 @@ html.mini .nav-count { position: absolute; top: 4px; right: 5px; min-width: 16px
 .deck-pw .txt { width: 170px; }
 .deck-dev { padding-left: 34px; min-height: 52px; }
 
+/* ---------- any window size ---------- */
+#fx { object-fit: cover; }                            /* like the picture behind it, so the lamps stay in place */
+.dialog { max-width: 94vw; max-height: 94vh; overflow-y: auto; }
+.d-slide .legend { flex-wrap: wrap; justify-content: center; row-gap: 2px; }
+.d-slide .legend > span { white-space: nowrap; }
+/* all tabs fit in the sidebar, down to Settings */
+@media (max-height: 860px) { .nav, .nav-ind { height: 33px; } .nav-group { height: 25px; padding-bottom: 4px; } }
+@media (max-height: 740px) { .side-foot { display: none; } }
+/* an upright screen: the three charts below each other, over the whole width */
+@media (max-aspect-ratio: 9/10) and (min-height: 900px) {
+  .live { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); }
+  #overview > .top-row { flex: 1 1 0; max-height: 440px; }
+  #overview > .live { flex: 2.4 1 0; }
+  .cal-wrap { grid-template-columns: minmax(0, 1fr); }
+  .cal-main { height: min(1100px, calc(100vh - 420px)); }
+}
+@media (max-width: 1000px) { .row.set .sub { white-space: normal; } }
+@media (max-width: 860px) {
+  .snd-top, .modes { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 760px) {
+  .top-row, .live { grid-template-columns: minmax(0, 1fr); }
+  .jarvis { grid-column: auto; }
+  .tiles { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .xh { grid-template-columns: minmax(0, 1fr); }
+  .bar { padding-left: 14px; } .scroll { padding-left: 14px; }
+}
+/* too little room for everything: scroll instead of squeezing the cards */
+@media (max-width: 760px), (max-height: 640px) {
+  #overview { height: auto; min-height: 100%; }
+  #overview > .top-row, #overview > .live { flex: none; max-height: none; }
+  .drive, .jarvis { min-height: 230px; }
+  .stat { min-height: 160px; }
+}

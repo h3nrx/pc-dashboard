@@ -1250,7 +1250,7 @@ setInterval(() => { if (!hidden && (current === "clips" || cs?.recording != null
   moveIndicator();
   try { await loadDisk(); } catch (e) { console.error(e); }
   await tick();
-  if (await invoke("first_show")) win.show();
+  if (await invoke("first_show")) { await win.show(); invoke("window_shown"); }
   else { hidden = true; idle(true); }
   setInterval(tick, 1500);
   await clipState();

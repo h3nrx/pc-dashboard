@@ -34,7 +34,7 @@ function garland() {
     const k = Math.min(3, Math.floor(r() * 4.2)), a = r() * Math.PI * 2, l = 4 + r() * 6, yy = y(x) + (r() - 0.5) * 3;
     needles[k] += `M${x.toFixed(1)},${yy.toFixed(1)}l${(Math.cos(a) * l).toFixed(1)},${(Math.sin(a) * l * 0.8).toFixed(1)}`;
   }
-  let s = `<svg viewBox="0 0 ${w} 46">` + needles.map((d, i) => `<path d="${d}" stroke="${green[i]}"/>`).join("");
+  let s = `<svg viewBox="0 0 ${w} 46" preserveAspectRatio="xMidYMin slice">` + needles.map((d, i) => `<path d="${d}" stroke="${green[i]}"/>`).join("");
   const cols = ["#ff4d42", "#ffc85a", "#5fd08a", "#ffe9c2"], n = 40;
   for (let i = 0; i < n; i++) {
     const x = ((i + 0.5) / n) * w, yy = y(x) + 4 + (i % 3) * 1.5, col = cols[i % 4];

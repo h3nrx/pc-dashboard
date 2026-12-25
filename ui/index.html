@@ -30,6 +30,8 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
     <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
     <symbol id="i-max" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-max" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+    <symbol id="i-unmax" viewBox="0 0 24 24"><rect x="6" y="9" width="9" height="9" rx="2"/><path d="M9.5 6H16a2 2 0 0 1 2 2v6.5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z"/></symbol>
     <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="2.5"/><path d="M9 20h6M12 16.5V20"/><path d="M8 12.5h4.5"/></symbol>
@@ -130,6 +132,7 @@
       </div>
       <div class="win">
         <button id="w-min" title="Minimize"><svg><use href="#i-min"/></svg></button>
+        <button id="w-max" title="Maximize"><svg><use href="#i-max"/></svg></button>
         <button id="w-close" class="x" title="Close"><svg><use href="#i-close"/></svg></button>
       </div>
     </header>
@@ -486,6 +489,7 @@
           <div class="card-head"><div><h3>Appearance</h3><p>Pick a look for the dashboard</p></div></div>
           <div class="look-grid" id="look-grid"></div>
           <div class="list">
+            <div class="row set"><div class="main"><div class="name">Size of the dashboard</div><div class="sub">Also with Ctrl and the mouse wheel. You can pull the window bigger or smaller at its edges.</div></div><div class="seg" id="s-scale"><button data-d="-1" title="Smaller" class="raw">−</button><button data-d="0" title="Back to 100 %" class="raw">100 %</button><button data-d="1" title="Larger" class="raw">+</button></div></div>
             <div class="row set"><div class="main"><div class="name">Your name</div><div class="sub">Shown at the top left</div></div><input class="txt" id="s-name" maxlength="20" spellcheck="false" autocomplete="off"></div>
             <div class="row set" id="lk-own" hidden><div class="main"><div class="name">Your picture</div><div class="sub">Any picture from your PC. A copy is kept in the app.</div></div><button class="btn" id="lk-pick"><span>Choose picture</span></button></div>
             <div class="row set"><div class="main"><div class="name">Animations</div><div class="sub">Snow, rain, fog and lights</div></div><button class="sw" data-set="fx" aria-label="on/off"></button></div>

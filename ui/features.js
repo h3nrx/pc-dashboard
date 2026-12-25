@@ -19,10 +19,10 @@ function hotkeyCap(el, get, set) {
 }
 
 /* ---------- sidebar: groups, can shrink to icons ---------- */
+const narrow = matchMedia("(max-width: 900px)");           // then it shrinks by itself, your own choice stays saved
 function setMini(on) {
   document.documentElement.classList.toggle("mini", on);
-  $("#side-mini").title = on ? "Expand sidebar" : "Collapse sidebar";
-  store.set("mini", on);
+  $("#side-mini").title = tr(on ? "Expand sidebar" : "Collapse sidebar");
   // the labels shrink at once, so the marker has to follow every frame while the sidebar moves
   const t0 = performance.now();
   const ind = $("#nav-ind");
@@ -30,8 +30,49 @@ function setMini(on) {
   const follow = () => { moveIndicator(); if (performance.now() - t0 < 400) requestAnimationFrame(follow); else ind.style.transition = ""; };
   follow();
 }
-$("#side-mini").onclick = () => setMini(!document.documentElement.classList.contains("mini"));
-if (store.get("mini", false)) setMini(true);
+$("#side-mini").onclick = () => {
+  const on = !document.documentElement.classList.contains("mini");
+  if (!narrow.matches) store.set("mini", on);
+  setMini(on);
+};
+const autoMini = () => setMini(narrow.matches || store.get("mini", false));
+narrow.addEventListener("change", autoMini);
+if (narrow.matches || store.get("mini", false)) autoMini();
+
+/* ---------- window: maximize, and the scale of everything ---------- */
+$("#w-max").onclick = (e) => leave(e, () => win.toggleMaximize());
+let settled = 0;
+addEventListener("resize", () => {
+  $("#nav-ind").style.transition = "none"; moveIndicator();             // the lower tabs move with the window
+  clearTimeout(settled);
+  settled = setTimeout(async () => {
+    $("#nav-ind").style.transition = "";
+    const max = await win.isMaximized();
+    $("#w-max").title = tr(max ? "Restore" : "Maximize");
+    $("#w-max use").setAttribute("href", max ? "#i-unmax" : "#i-max");
+  }, 150);
+});
+let scale = 1, scaledAt = 0;
+async function setScale(to) {
+  scale = await invoke("window_scale", { scale: to });
+  $("#s-scale [data-d='0']").textContent = Math.round(scale * 100) + " %";
+}
+const scaleStep = (d) => setScale(d ? Math.round(scale * 10 + d) / 10 : 1).catch(console.error);
+document.querySelectorAll("#s-scale button").forEach((b) => (b.onclick = () => scaleStep(+b.dataset.d)));
+addEventListener("wheel", (e) => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  if (e.timeStamp - scaledAt < 90) return;
+  scaledAt = e.timeStamp;
+  scaleStep(e.deltaY < 0 ? 1 : -1);
+}, { passive: false });
+addEventListener("keydown", (e) => {
+  const d = { "+": 1, "=": 1, "-": -1, 0: 0 }[e.key];
+  if (!e.ctrlKey || e.altKey || d == null || keyWait) return;
+  e.preventDefault();
+  scaleStep(d);
+});
+setScale(null).catch(console.error);
 // a group label disappears when every tab in it is hidden
 const _applyHidden = applyHidden;
 applyHidden = function (list) {

@@ -72,6 +72,7 @@
 ### Überall
 
 - Vier Looks (Chrome, Weihnachten, Regen, Wald) oder dein eigenes Bild, eine Seitenleiste, die sich auf Symbole verkleinert, jeder Tab ausblendbar, alles im Tab **Anpassen**
+- Jede Fenstergröße, auch auf einem Hochkant-Monitor. Strg und Mausrad machen alles größer oder kleiner (60 bis 160 %), Strg+0 setzt es zurück
 - Englisch und Deutsch
 
 ## Installation

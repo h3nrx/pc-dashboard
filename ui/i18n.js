@@ -116,6 +116,8 @@ const DE = {
   "Move widgets": "Widgets verschieben", "Finish": "Fertig", "Clock": "Uhr", "Time and date": "Uhrzeit und Datum", "PC values": "PC-Werte",
   "Processor, graphics card and memory, live": "Prozessor, Grafikkarte und Arbeitsspeicher, live", "Time and date style": "Uhrzeit und Datum", "Germany": "Deutschland", "UK": "UK", "USA": "USA", "Show seconds": "Sekunden zeigen", "On the clock": "Auf der Uhr",
   "Dark card behind them": "Dunkle Karte dahinter", "Easier to read on a bright wallpaper": "Besser lesbar auf hellem Hintergrund",
+  "Size of the dashboard": "Größe des Dashboards", "Also with Ctrl and the mouse wheel. You can pull the window bigger or smaller at its edges.": "Geht auch mit Strg und dem Mausrad. Das Fenster kannst du an den Rändern größer oder kleiner ziehen.",
+  "Back to 100 %": "Zurück auf 100 %", "Smaller": "Kleiner", "Larger": "Größer", "Maximize": "Maximieren", "Restore": "Verkleinern",
   "How big the widgets are": "Wie groß die Widgets sind", "Large": "Groß", "Drag the widgets where you want them, then press Finish": "Zieh die Widgets dahin, wo du sie willst, und drück dann auf Fertig",
   "Your name": "Dein Name", "Shown at the top left": "Steht oben links", "Updates": "Updates", "Check": "Suchen", "Install": "Installieren", "Installed": "Installiert", "New": "Neu", "Restarting …": "Startet neu …",
   "Update found": "Update gefunden", "Everything is up to date": "Alles ist aktuell", "Nothing published yet.": "Noch nichts veröffentlicht.", "GitHub could not be reached": "GitHub ist nicht erreichbar",

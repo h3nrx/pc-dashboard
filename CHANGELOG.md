@@ -2,13 +2,18 @@
 
 Every version of PC Dashboard, newest first.
 
-## 1.1.0 - Jarvis on your PC · 24 Dec 2026
+## 1.1.0 - Jarvis on your PC · 25 Dec 2026
 
 **Jarvis**
 - Brain, ears and voice can each run on your PC now: free, without limits, and nothing leaves your PC. Groq and ElevenLabs still work, you choose for each part.
 - Click Jarvis to download the parts. A stopped download goes on where it was, and everything is unloaded after five minutes of quiet.
 - Jarvis can ring you on Discord. Say "call me in 20 minutes, the pizza is ready", or switch it on for events and to-dos. He says why he is calling, then you can talk.
 - Calls need a Discord account made for Jarvis. Discord does not allow this for normal accounts and can close it, so never use your own.
+
+**Window**
+- Pull the window to any size at its edges, or maximize it with the new button. It opens again where you left it, at the same size.
+- It fits upright screens now: the charts stack, the calendar gets the full width, and in a narrow window the sidebar shrinks to icons.
+- Make everything in it larger or smaller, from 60 to 160 %: Customize → Size of the dashboard, or Ctrl and the mouse wheel.
 
 <details><summary>Deutsch</summary>
 
@@ -17,6 +22,11 @@ Every version of PC Dashboard, newest first.
 - Klick auf Jarvis, um die Teile herunterzuladen. Ein gestoppter Download geht dort weiter, wo er war, und nach fünf ruhigen Minuten wird alles entladen.
 - Jarvis kann dich über Discord anrufen. Sag „ruf mich in 20 Minuten an, die Pizza ist fertig“ oder schalte es für Termine und To-dos ein. Er sagt, warum er anruft, dann könnt ihr reden.
 - Für Anrufe braucht Jarvis einen eigenen Discord-Account. Discord erlaubt das mit normalen Accounts nicht und kann ihn sperren, nimm also nie deinen eigenen.
+
+**Fenster**
+- Zieh das Fenster an den Rändern auf jede Größe oder maximiere es mit dem neuen Knopf. Es öffnet sich wieder dort und so groß, wie du es verlassen hast.
+- Es passt jetzt auf Hochkant-Monitore: Die Diagramme stehen untereinander, der Kalender bekommt die volle Breite, und im schmalen Fenster wird die Seitenleiste zu Symbolen.
+- Mach alles darin größer oder kleiner, von 60 bis 160 %: Anpassen → Größe des Dashboards, oder Strg und Mausrad.
 
 </details>
 

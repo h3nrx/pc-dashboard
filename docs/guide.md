@@ -72,6 +72,7 @@
 ### Everywhere
 
 - Four looks (Chrome, Christmas, Rain, Forest) or your own picture, a sidebar that shrinks to icons, hide any tab, all in one **Customize** tab
+- Any window size, also on an upright screen. Ctrl and the mouse wheel make everything larger or smaller (60 to 160 %), Ctrl+0 goes back
 - English and German
 
 ## Install

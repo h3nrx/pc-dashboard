@@ -17,6 +17,7 @@ mod plan;
 mod widgets;
 mod talk;
 mod parts;
+mod size;
 mod deck;
 
 use serde::{Deserialize, Serialize};
@@ -1014,11 +1015,12 @@ fn migrate_autostart() {
 
 pub(crate) fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show(); let _ = w.unminimize(); let _ = w.set_focus(); let _ = w.emit("shown", ());
+        let _ = w.show(); size::shown(app); let _ = w.unminimize(); let _ = w.set_focus(); let _ = w.emit("shown", ());
     }
 }
 pub(crate) fn quit_app(app: &AppHandle) {
     let app = app.clone();
+    size::keep(&app);
     if let Some(w) = app.get_webview_window("main") { let _ = w.hide(); }
     std::thread::spawn(move || { airplay::stop(); deck::stop(); clips::stop(); app.exit(0); });
 }
@@ -1038,7 +1040,7 @@ fn main() {
             jarvis_status, jarvis_start, jarvis_save, jarvis_discord, jarvis_friend, parts::jarvis_part, parts::jarvis_part_stop, open_url, open_link,
             clips::clips_state, clips::clips_list, clips::clips_config, clips::clips_save, clips::clips_record,
             clips::clips_delete, clips::clips_copy, clips::clips_show, clips::clips_folder, clips::clips_strip, clips::clips_edit, clips::clips_edit_stop, clips::clips_has_mic, clips::clips_remove_mic,
-            first_show, app_autostart, app_lang,
+            first_show, app_autostart, app_lang, size::window_scale, size::window_shown,
             update::updates_check, update::update_install, update::recorder_install,
             audio::volume_list, audio::volume_levels, audio::volume_set, media::media_now, media::media_cmd, net::ping_hosts,
             overlay::cross_get, overlay::cross_set, overlay::notes_list, overlay::note_get, overlay::note_new,
@@ -1051,6 +1053,7 @@ fn main() {
         ])
         .setup(|app| {
             let h = app.handle().clone();
+            size::start(&h);
             clips::start(&h);
             keys::start(&h);
             overlay::start(&h);
@@ -1082,9 +1085,13 @@ fn main() {
         })
         .on_window_event(|w, e| {
             if w.label() == "main" {
-                if let tauri::WindowEvent::CloseRequested { api, .. } = e {
-                    api.prevent_close();
-                    if clips::tray() { let _ = w.hide(); let _ = w.emit("hidden", ()); } else { quit_app(w.app_handle()); }
+                match e {
+                    tauri::WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        if clips::tray() { size::keep(w.app_handle()); let _ = w.hide(); let _ = w.emit("hidden", ()); } else { quit_app(w.app_handle()); }
+                    }
+                    tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => size::changed(w.app_handle()),
+                    _ => {}
                 }
             } else if w.label().starts_with("widget-") {
                 match e {
