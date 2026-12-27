@@ -10,16 +10,21 @@ Add a tool:  write the function, then describe it in TOOLS at the bottom.
 import ctypes
 import difflib
 import glob
+import json
 import os
+import re
 import subprocess
 import time
 import time as clock
+import urllib.parse
 import webbrowser
 from ctypes import wintypes
 
 import call
 import config
+import eyes
 import later
+import plain
 import texts
 
 # What the tools report back - the model reads it and the dashboard shows it,
@@ -71,12 +76,18 @@ VK = {
     "ctrl": 0x11, "control": 0x11, "strg": 0x11, "alt": 0x12, "shift": 0x10,
     "win": 0x5B, "windows": 0x5B,
     "enter": 0x0D, "return": 0x0D, "tab": 0x09, "esc": 0x1B, "escape": 0x1B,
-    "space": 0x20, "leertaste": 0x20, "backspace": 0x08, "delete": 0x2E, "entf": 0x2E,
+    "space": 0x20, "backspace": 0x08, "delete": 0x2E, "entf": 0x2E,
     "up": 0x26, "down": 0x28, "left": 0x25, "right": 0x27,
     "home": 0x24, "end": 0x23, "pageup": 0x21, "pagedown": 0x22,
     "volup": 0xAF, "voldown": 0xAE, "mute": 0xAD,
     "playpause": 0xB3, "next": 0xB0, "prev": 0xB1, "stop": 0xB2,
-    "printscreen": 0x2C,
+    "printscreen": 0x2C, "druck": 0x2C, "insert": 0x2D, "einfg": 0x2D, "del": 0x2E, "capslock": 0x14,
+    "umschalt": 0x10, "eingabe": 0x0D, "eingabetaste": 0x0D, "tabulator": 0x09, "pos1": 0x24, "ende": 0x23,
+    "hoch": 0x26, "runter": 0x28, "links": 0x25, "rechts": 0x27, "pfeilhoch": 0x26, "pfeilrunter": 0x28,
+    "pfeillinks": 0x25, "pfeilrechts": 0x27, "arrowup": 0x26, "arrowdown": 0x28, "arrowleft": 0x25,
+    "arrowright": 0x27, "bildauf": 0x21, "bildab": 0x22, "leertaste": 0x20, "spacebar": 0x20,
+    "windowstaste": 0x5B, "cmd": 0x5B, "ruecktaste": 0x08, "plus": 0xBB, "minus": 0xBD, "-": 0xBD,
+    ",": 0xBC, ".": 0xBE,
 }
 for _i in range(10):
     VK[str(_i)] = 0x30 + _i
@@ -123,8 +134,9 @@ def mouse_move(x=None, y=None, dx=0, dy=0):
     user32.GetCursorPos(ctypes.byref(pt))
     tx = pt.x + int(dx or 0) if x is None else int(x)
     ty = pt.y + int(dy or 0) if y is None else int(y)
-    tx = max(0, min(tx, user32.GetSystemMetrics(0) - 1))
-    ty = max(0, min(ty, user32.GetSystemMetrics(1) - 1))
+    left, top, w, h = (user32.GetSystemMetrics(n) for n in (76, 77, 78, 79))    # all screens together
+    tx = max(left, min(tx, left + w - 1))
+    ty = max(top, min(ty, top + h - 1))
     user32.SetCursorPos(tx, ty)
     return {"ok": True, "result": t("moved", x=tx, y=ty)}
 
@@ -136,6 +148,51 @@ def mouse_click(button="left", double=False):
         _send(mk(down), mk(up))
         time.sleep(0.05)
     return {"ok": True, "result": t("dclick" if double else "click", b=button)}
+
+
+def _which(screen):
+    """An error text when nobody knows which screen is meant, else None."""
+    try:
+        eyes.choose(screen)
+    except ValueError:
+        return t("whichscreen", s=screen, have=" | ".join(eyes.layout()))
+
+
+def click_on(what="", button="left", double=False, screen=None):
+    """Look for it on the screen, then click it. Rather no click than a wrong one."""
+    what = " ".join(str(what or "").split())[:120]
+    if not what:
+        return {"ok": False, "result": t("missing", n="click_on", a="what")}
+    wrong = _which(screen)
+    if wrong:
+        return {"ok": False, "result": wrong}
+    at, instead = eyes.find(what, screen or None)
+    if not at:
+        return {"ok": False, "result": t("unsure", w=what, i=instead) if instead else t("unseen", w=what)}
+    user32.SetCursorPos(*at)
+    time.sleep(0.08)                    # some programs only react once they saw the pointer arrive
+    mouse_click(button, double)
+    return {"ok": True, "result": t("clicked", w=what)}
+
+
+def look_at_screen(question="", screen=None):
+    if not eyes.ready():
+        return {"ok": False, "result": t("noeyes")}
+    wrong = _which(screen)
+    if wrong:
+        return {"ok": False, "result": wrong}
+    seen = eyes.look(str(question or "What is on the screen?")[:300], screen or None)
+    return {"ok": True, "result": t("seen", n=eyes.choose(screen)[0]) + seen}
+
+
+def share_screen(on=True, screen=None):
+    wrong = _which(screen) if on else None
+    if wrong:
+        return {"ok": False, "result": wrong}
+    out = call.share_screen(on, screen or None)
+    if on and out["ok"] and out.get("screen"):      # so he can say which one it is, not only a number
+        out = {**out, "result": out["result"] + " " + eyes.layout()[out["screen"] - 1]}
+    return out
 
 
 def mouse_scroll(amount=3):
@@ -153,17 +210,25 @@ def type_text(text=""):
     return {"ok": True, "result": t("typed", n=len(text))}
 
 
-def press_keys(keys=""):
+def press_keys(keys="", times=1):
     """A shortcut like 'win+e', 'alt+tab', 'ctrl+shift+esc' or just 'enter'."""
     parts = [p.strip().lower() for p in str(keys).replace(" ", "+").split("+") if p.strip()]
-    codes = [VK[p] for p in parts if p in VK]
-    if not codes:
-        return {"ok": False, "result": t("nokey", k=keys)}
-    _send(*[_key(c) for c in codes], *[_key(c, True) for c in reversed(codes)])
+    wrong = [p for p in parts if p not in VK]
+    if wrong or not parts:                      # half a shortcut can be a very different one
+        return {"ok": False, "result": t("nokey", k="+".join(wrong) or keys)}
+    codes = [VK[p] for p in parts]
+    for _ in range(max(1, min(int(times or 1), 20))):
+        _send(*[_key(c) for c in codes], *[_key(c, True) for c in reversed(codes)])
+        time.sleep(0.03)
     return {"ok": True, "result": t("pressed", k="+".join(parts))}
 
 
-def volume(action="up", steps=4):
+def volume(action="up", steps=4, percent=None):
+    if percent is not None:                     # all the way down and up again: a step is always 2 percent
+        percent = max(0, min(int(percent), 100))
+        _tap(0xAE, 50)
+        _tap(0xAF, percent // 2) if percent > 1 else None
+        return {"ok": True, "result": t("vol_set", n=percent)}
     vk = {"up": 0xAF, "down": 0xAE, "mute": 0xAD}.get(action, 0xAF)
     _tap(vk, 1 if action == "mute" else int(steps or 4))
     return {"ok": True,
@@ -180,7 +245,7 @@ def media(action="playpause"):
 BUILTIN = {
     "einstellungen": "ms-settings:", "settings": "ms-settings:",
     "taskmanager": "taskmgr", "task manager": "taskmgr",
-    "rechner": "calc", "calculator": "calc",
+    "rechner": "calc", "calculator": "calc", "taschenrechner": "calc",
     "explorer": "explorer", "dateien": "explorer", "papierkorb": "explorer shell:RecycleBinFolder",
     "editor": "notepad", "notepad": "notepad", "notizblock": "notepad",
     "paint": "mspaint", "systemsteuerung": "control", "control panel": "control",
@@ -209,7 +274,7 @@ def app_index():
 
 def list_apps(query=""):
     """What is installed - lets the model check before it guesses a name."""
-    names = sorted(app_index())
+    names = sorted(set(app_index()) | {k for k in BUILTIN if k in ("einstellungen", "rechner", "taschenrechner", "explorer", "editor")})
     q = str(query or "").lower().strip()
     if q:
         names = [n for n in names if q in n] or difflib.get_close_matches(q, names, 8, 0.5)
@@ -222,7 +287,7 @@ def open_app(name=""):
     if not q:
         return {"ok": False, "result": t("noapp")}
     for key, cmd in BUILTIN.items():
-        if q == key or q in key:
+        if q == key or len(q) > 3 and q in key:
             subprocess.Popen(cmd, shell=True, creationflags=NO_WINDOW)
             return {"ok": True, "result": t("opened", n=name)}
     idx = app_index()
@@ -271,26 +336,57 @@ def list_windows():
     return {"ok": True, "result": " | ".join(titles[:20]) or t("nowin")}
 
 
-def focus_window(title=""):
+def _program(hwnd):
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+    return eyes._app(pid.value).lower()
+
+
+def _find_window(title):
+    """(handle, title) of the front-most window that fits: its title, its program, or nearly its title."""
     q = str(title or "").lower().strip()
-    for hwnd, wt in _windows():             # not t - that is the translator
-        if q and q in wt.lower():
-            user32.ShowWindow(hwnd, 9)          # restore if minimised
-            user32.SetForegroundWindow(hwnd)
-            return {"ok": True, "result": t("focused", t=wt)}
-    return {"ok": False, "result": t("nosuchwin", t=title)}
+    if not q:
+        return None
+    have = [(h, wt, _program(h)) for h, wt in _windows() if wt != "Program Manager"]
+    same = {"editor": "notepad", "rechner": "calc", "taschenrechner": "calc", "explorer": "explorer", "notizblock": "notepad"}
+    for fits in (lambda wt, app: q in wt.lower(),
+                 lambda wt, app: app and (q in app or app in q.split() or same.get(q, "-") in app),     # Spotify shows the song as title
+                 lambda wt, app: q in ("browser", "der browser") and app in ("chrome", "firefox", "msedge", "opera", "brave", "vivaldi"),
+                 lambda wt, app: eyes.match(eyes._words(q)[0], eyes._words(wt)[0]) >= 0.7):
+        for h, wt, app in have:
+            if fits(wt, app):
+                return h, wt
+    return None
+
+
+def focus_window(title=""):
+    hit = _find_window(title)
+    if not hit:
+        return {"ok": False, "result": t("nosuchwin", t=title)}
+    if user32.IsIconic(hit[0]):
+        user32.ShowWindow(hit[0], 9)            # restore, but leave a maximised one alone
+    user32.SetForegroundWindow(hit[0])
+    time.sleep(0.1)
+    if user32.GetForegroundWindow() != hit[0]:  # Windows does not let everyone do that, but always this way
+        user32.ShowWindow(hit[0], 6)
+        user32.ShowWindow(hit[0], 9)
+        time.sleep(0.1)
+        if user32.GetForegroundWindow() != hit[0]:
+            return {"ok": False, "result": t("notfront", t=hit[1])}
+    return {"ok": True, "result": t("focused", t=hit[1])}
 
 
 def close_window(title=""):
     """Asks the window to close (WM_CLOSE) - it may still prompt to save."""
     if title:
-        r = focus_window(title)
-        if not r["ok"]:
-            return r
-        time.sleep(0.25)
-    hwnd = user32.GetForegroundWindow()
-    user32.PostMessageW(hwnd, 0x0010, 0, 0)
-    return {"ok": True, "result": t("closed")}
+        hit = _find_window(title)
+        if not hit:
+            return {"ok": False, "result": t("nosuchwin", t=title)}
+    else:
+        hwnd = user32.GetForegroundWindow()
+        hit = hwnd, eyes._text(hwnd) or "?"
+    user32.PostMessageW(hit[0], 0x0010, 0, 0)   # straight to that one, never to whatever is in front
+    return {"ok": True, "result": t("closed", t=hit[1])}
 
 
 def minimize_all():
@@ -304,7 +400,8 @@ def lock_pc():
 
 
 # ------------------------------------------------------------- phone calls
-def call_me(reason="", minutes=None, time=None):
+def call_me(reason="", minutes=None, time=None, tomorrow=False):
+    """Without a time: now."""
     if not call.ready():
         return {"ok": False, "result": t("nophone")}
     now = clock.time()
@@ -315,17 +412,25 @@ def call_me(reason="", minutes=None, time=None):
             at = clock.mktime((day.tm_year, day.tm_mon, day.tm_mday, h, m, 0, 0, 0, -1))
             if not (0 <= h < 24 and 0 <= m < 60):
                 raise ValueError
-            if at <= now:                       # that time has passed: tomorrow
+            if tomorrow and day.tm_hour >= 4:   # after midnight "morgen" still means this coming day
+                at = clock.mktime((day.tm_year, day.tm_mon, day.tm_mday + 1, h, m, 0, 0, 0, -1))
+            elif now - 120 < at <= now:           # the minute it is right now
+                at = now
+            elif at <= now:                     # that time has passed: tomorrow
                 at = clock.mktime((day.tm_year, day.tm_mon, day.tm_mday + 1, h, m, 0, 0, 0, -1))
         else:
-            wait = float(minutes)
+            wait = float(minutes or 0)
             if not 0 <= wait <= 60 * 24 * 7:
                 raise ValueError
             at = now + wait * 60
     except (TypeError, ValueError, OverflowError):
         return {"ok": False, "result": t("badtime")}
     later.add(at, " ".join(str(reason or "").split())[:300] or t("noreason"))
-    return {"ok": True, "result": t("willcall", t=clock.strftime("%H:%M", clock.localtime(at)))}
+    if at - now < 20:
+        return {"ok": True, "result": t("callsnow")}
+    then, today = clock.localtime(at), clock.localtime(now)
+    day = "" if then[:3] == today[:3] else f"{then.tm_mday}.{then.tm_mon}. "
+    return {"ok": True, "result": t("willcall", t=day + clock.strftime("%H:%M", then))}
 
 
 def planned_calls():
@@ -347,74 +452,228 @@ def _t(name, desc, props=None, req=None):
 NUM = {"type": "number"}
 STR = {"type": "string"}
 
+BUTTON = {"type": "string", "enum": ["left", "right", "middle"]}
+SCREEN = {"type": "string", "description": "only if the user says which screen: '1', '2', 'portrait', 'left' ..."}
+
 # Descriptions stay English whatever the spoken language: the model reads them,
 # the user never sees them, and one wording then serves both.
 TOOLS = [
-    _t("screen_info", "Screen resolution and current mouse position. Always call this "
-                      "before moving the mouse to an absolute position."),
-    _t("mouse_move", "Move the mouse pointer: absolutely with x and y, or relative to "
-                     "where it is now with dx and dy.",
-       {"x": NUM, "y": NUM, "dx": NUM, "dy": NUM}),
-    _t("mouse_click", "Click where the pointer is now. No need to move it first.",
-       {"button": {"type": "string", "enum": ["left", "right", "middle"]},
-        "double": {"type": "boolean"}}),
-    _t("mouse_scroll", "Turn the scroll wheel. Positive scrolls up, negative down.",
-       {"amount": NUM}),
-    _t("type_text", "Type text as if it came from the keyboard, for example when the user "
-                    "says 'write' or 'schreib'.", {"text": STR}, ["text"]),
-    _t("press_keys", "Press a key or shortcut, e.g. 'enter', 'alt+tab', 'win+e', "
-                     "'ctrl+shift+esc'.", {"keys": STR}, ["keys"]),
-    _t("volume", "Change the system volume.",
-       {"action": {"type": "string", "enum": ["up", "down", "mute"]}, "steps": NUM}),
-    _t("media", "Control playback - works for Spotify, YouTube and anything else.",
-       {"action": {"type": "string", "enum": ["playpause", "next", "prev", "stop"]}}),
-    _t("open_app", "Start an installed program, e.g. 'Discord', 'Chrome', 'Settings', "
-                   "'Task Manager'.", {"name": STR}, ["name"]),
-    _t("list_apps", "See which programs are installed. Use this when a name was not "
-                    "found instead of guessing.", {"query": STR}),
-    _t("open_website", "Open a website in the default browser.", {"url": STR}, ["url"]),
-    _t("list_windows", "Titles of all open windows."),
-    _t("focus_window", "Bring an open window to the front (part of the title is enough).",
+    _t("open_app", "Start a program that is installed here, e.g. Discord, Chrome, Settings, Calculator, Task Manager. "
+                   "German: 'mach X auf', 'starte X', 'schmeiss X an'.", {"name": STR}, ["name"]),
+    _t("open_website", "Open a website or search in the browser. To search on a site give its search address, "
+                       "e.g. https://www.youtube.com/results?search_query=cats", {"url": STR}, ["url"]),
+    _t("list_apps", "Which programs are installed. Only when asked, or when open_app did not find a name.", {"query": STR}),
+    _t("focus_window", "Bring a window that is already open to the front ('wechsel zu X', 'hol X nach vorne').",
        {"title": STR}, ["title"]),
-    _t("close_window", "Close a window. Without a title, the active one.", {"title": STR}),
-    _t("minimize_all", "Minimise every window and show the desktop."),
-    _t("lock_pc", "Lock the PC. Only when clearly asked for."),
-    _t("call_me", "Ring the user's phone later. Give either minutes from now or a clock time.",
-       {"minutes": {"type": "number", "description": "minutes from now, e.g. 20"},
-        "time": {"type": "string", "description": "clock time as HH:MM, e.g. 18:30"},
-        "reason": {"type": "string", "description": "the first sentence to say on the phone: "
-                   "why you are calling, in the user's language"}}, ["reason"]),
-    _t("planned_calls", "When you will call the user next: all planned phone calls."),
-    _t("cancel_calls", "Remove all planned phone calls."),
+    _t("close_window", "Close a window or program ('mach X zu', 'schliess X'). 'mach das zu' = without a title: the active window.",
+       {"title": {"type": "string", "description": "only the program or window the user named"}}),
+    _t("minimize_all", "Minimise all windows and show the desktop. Never for closing."),
+    _t("list_windows", "All open windows. Use it for 'what is open?'."),
+    _t("look_at_screen", "Look at a screen and answer a question about its content: what it shows, what a message or an "
+                         "error says, reading something out.", {"question": STR, "screen": SCREEN}, ["question"]),
+    _t("click_on", "Click something the user names: a button, link, icon, tab, menu entry, folder or text field. It finds "
+                   "the place itself, no looking or mouse moving first. Also before typing into a named field.",
+       {"what": {"type": "string", "description": "the name in the user's own words, e.g. 'Abbrechen', 'rotes X'"},
+        "button": BUTTON, "double": {"type": "boolean", "description": "true for a double click"}, "screen": SCREEN}, ["what"]),
+    _t("mouse_click", "Click where the pointer already is, only when the user names nothing to click on.",
+       {"button": BUTTON, "double": {"type": "boolean"}}),
+    _t("mouse_move", "Move the pointer: x and y, or dx and dy from where it is. Only when the user wants the mouse moved.",
+       {"x": NUM, "y": NUM, "dx": NUM, "dy": NUM}),
+    _t("mouse_scroll", "Turn the scroll wheel: 5 is up, -5 is down.", {"amount": NUM}, ["amount"]),
+    _t("type_text", "Type text with the keyboard ('schreib ...', 'tipp ...'): exactly the user's words, nothing added.",
+       {"text": STR}, ["text"]),
+    _t("press_keys", "Press a key or shortcut: enter, esc, alt+tab, ctrl+c (copy), ctrl+v (paste), ctrl+z (undo), ctrl+s (save), "
+                     "ctrl+a (select all), ctrl+t (new tab), ctrl+w (close tab), f5 (reload), f11 (full screen), win+e ...",
+       {"keys": STR, "times": NUM}, ["keys"]),
+    _t("volume", "Change how loud the PC is. 'zu laut' = down, 'ich hoer nichts' = up.",
+       {"action": {"type": "string", "enum": ["up", "down", "mute"]},
+        "percent": {"type": "number", "description": "only for an exact value like 'auf 30 Prozent'"}}, ["action"]),
+    _t("media", "Control music and videos: pause or play (playpause), next, prev, stop. Not for the volume.",
+       {"action": {"type": "string", "enum": ["playpause", "next", "prev", "stop"]}}, ["action"]),
+    _t("lock_pc", "Lock the PC. Only on a clear order like 'sperr den PC'."),
+    _t("screen_info", "Screen resolution and mouse position. Only when asked for exactly that."),
+    _t("call_me", "Ring the user's phone over Discord, now or later. Also for 'weck mich', 'erinner mich', 'sag mir um ... Bescheid'. "
+                  "Now is the normal case and needs no minutes and no time.",
+       {"minutes": {"type": "number", "description": "only for later: minutes from now"},
+        "time": {"type": "string", "description": "only for later: clock time as HH:MM"},
+        "tomorrow": {"type": "boolean", "description": "only with time, if the user says tomorrow"},
+        "reason": {"type": "string", "description": "only if the user said what the call is about: the sentence you will say "
+                   "on the phone, in the user's language, e.g. 'Die Pizza ist fertig.' If you are to tell something in the call "
+                   "(a joke, a story), put the whole joke here. Otherwise leave it out, never make one up"}}),
+    _t("planned_calls", "All planned phone calls."),
+    _t("cancel_calls", "Delete all planned phone calls ('doch nicht anrufen', 'loesch die Anrufe')."),
 ]
-HANG_UP = _t("hang_up", "End this phone call, when the user says goodbye or has nothing else.")
+SHARE = _t("share_screen", "During this phone call: show a screen of the PC on the user's phone, switch to another screen, or "
+                           "stop. 'teil', 'zeig mir', 'stream' = on true, 'hoer auf zu teilen' = on false.",
+           {"on": {"type": "boolean", "description": "false stops sharing"}, "screen": SCREEN}, ["on"])
+HANG_UP = _t("hang_up", "End this phone call: 'leg auf', or the user says goodbye (tschuess, ciao, bis dann, das wars).")
 
 
 def tools():
-    """During a call there is one more: ending it."""
-    return TOOLS + [HANG_UP] if call.active() else TOOLS
+    """During a call there are two more: showing the screen and ending it."""
+    return TOOLS + [SHARE, HANG_UP] if call.active() else TOOLS
 
 
 RUN = {
     "screen_info": screen_info, "mouse_move": mouse_move, "mouse_click": mouse_click,
+    "click_on": click_on, "look_at_screen": look_at_screen,
     "mouse_scroll": mouse_scroll, "type_text": type_text, "press_keys": press_keys,
     "volume": volume, "media": media, "open_app": open_app, "list_apps": list_apps,
     "open_website": open_website, "list_windows": list_windows,
     "focus_window": focus_window, "close_window": close_window,
     "minimize_all": minimize_all, "lock_pc": lock_pc,
     "call_me": call_me, "planned_calls": planned_calls, "cancel_calls": cancel_calls,
-    "hang_up": call.hang_up,
+    "hang_up": call.hang_up, "share_screen": share_screen,
 }
+
+# ------------------------------------------------- what the model gets nearly right
+_SPEC = {x["function"]["name"]: x["function"]["parameters"] for x in TOOLS + [SHARE, HANG_UP]}
+_NAMES = {"click": "mouse_click", "type": "type_text", "write": "type_text", "press_key": "press_keys", "scroll": "mouse_scroll",
+          "open": "open_app", "start_app": "open_app", "launch_app": "open_app", "search_web": "open_website",
+          "screenshot": "look_at_screen", "look": "look_at_screen", "close_app": "close_window", "lock": "lock_pc",
+          "stop_sharing": "share_screen", "end_call": "hang_up", "call_user": "call_me"}
+_SAME = {"up": "lauter louder increase raise hoch higher", "down": "leiser quieter decrease lower runter reduce",
+         "mute": "stumm off aus unmute silent", "playpause": "play pause resume toggle weiter play_pause play/pause",
+         "next": "skip naechstes forward", "prev": "previous back zurueck vorheriges", "stop": "stopp halt",
+         "left": "links", "right": "rechts", "middle": "mitte wheel"}
+SITES = {"youtube": "youtube.com", "twitch": "twitch.tv", "netflix": "netflix.com", "amazon": "amazon.de", "google": "google.com",
+         "gmail": "mail.google.com", "googlemail": "mail.google.com", "github": "github.com", "reddit": "reddit.com",
+         "wikipedia": "de.wikipedia.org", "chatgpt": "chatgpt.com", "claude": "claude.ai", "instagram": "instagram.com",
+         "tiktok": "tiktok.com", "twitter": "x.com", "ebay": "ebay.de", "kleinanzeigen": "kleinanzeigen.de",
+         "facebook": "facebook.com", "googlemaps": "google.com/maps", "maps": "google.com/maps", "paypal": "paypal.com",
+         "discord": "discord.com/app", "spotify": "open.spotify.com", "whatsapp": "web.whatsapp.com", "disneyplus": "disneyplus.com",
+         "primevideo": "primevideo.com", "zdf": "zdf.de", "ard": "ardmediathek.de", "twitchtv": "twitch.tv"}
+KNOWN = ("discord spotify chrome firefox steam youtube netflix twitch whatsapp outlook word excel powerpoint minecraft roblox "
+         "teams telegram photoshop blender explorer einstellungen rechner editor paint").split()
+
+
+def _site(text):
+    """An address from whatever the model calls the site; anything else becomes a search."""
+    u = str(text).strip()
+    if re.match(r"https?://\S+\.\S", u, re.I):
+        return u
+    low = re.sub(r"^https?://", "", plain.fold(u)).replace(" punkt ", ".").replace(" dot ", ".").strip("/ ")
+    site = SITES.get(re.sub(r"^www\.|\.(com|de|tv|net|org)$|[^a-z.]", "", low))
+    if site:
+        return "https://" + ("www." if site.count(".") == 1 and "/" not in site else "") + site
+    if re.fullmatch(r"[\w-]+(\.[\w-]+)+(:\d+)?([/?#]\S*)?", low):
+        return "https://" + re.sub(r"^https?://", "", u).replace(" ", "")
+    return "https://www.google.com/search?q=" + urllib.parse.quote_plus(u)
+
+
+def _app_name(name):
+    """What the ear made of a program's name: 'diskort' -> 'discord'."""
+    q = re.sub(r"^(der|die|das|den|the|mein|meine|meinen) |[ -](app|programm)$", "", plain.fold(name).strip())
+    if re.search(r"\bbrowser\b", q):
+        return next((n for n in ("google chrome", "firefox", "microsoft edge") if n in app_index()), "microsoft edge")
+    have = list(app_index())
+    if len(q) < 4 or q in BUILTIN or any(q in n for n in have):
+        return q
+    every = {w: w for w in KNOWN + list(BUILTIN)}
+    every.update({w: w for n in have for w in n.split() if len(w) > 4})
+    every.update({n: n for n in have})
+    if any(w in q.split() for w in every if len(w) > 3):
+        return q
+    near = difflib.get_close_matches(q.replace(" ", ""), list(every), 1, 0.7)
+    return every[near[0]] if near else q
+
+
+def _fit(value, spec):
+    """The value in the wanted type, or None when nothing sensible can be made of it."""
+    kind = spec.get("type")
+    if kind == "boolean":
+        if isinstance(value, str):
+            return {"true": True, "yes": True, "ja": True, "on": True, "an": True, "1": True, "false": False, "no": False,
+                    "nein": False, "off": False, "aus": False, "0": False}.get(value.strip().lower())
+        return bool(value)
+    if kind == "number":
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, (int, float)):
+            return value if value == value and abs(value) < 1e9 else None
+        m = re.match(r"\s*([-+]?\d+(?:[.,]\d+)?)\s*(?:%|[a-zA-Z]+)?\s*$", str(value))
+        return plain.number(m[1] if m else value)
+    if isinstance(value, (list, tuple)):
+        value = "+".join(str(v) for v in value)
+    text = str(value).strip()
+    if "enum" in spec:
+        low = plain.fold(text)
+        return next((e for e in spec["enum"] if low == e or low in _SAME.get(e, "").split()), None)
+    return text
+
+
+def takes(name):
+    return _SPEC.get(name, {}).get("properties", {})
+
+
+def repair(name, args):
+    """(name, args, error text or None): what the model meant, before anything runs."""
+    name = str(name or "").split(".")[-1].strip().lower().replace("-", "_").replace(" ", "_")
+    if name not in RUN:
+        close = difflib.get_close_matches(name, list(RUN), 1, 0.8)
+        name = _NAMES.get(name) or (close[0] if close else name)
+        if name not in RUN:
+            return name, {}, t("notool", n=name, have=", ".join(x["function"]["name"] for x in tools()))
+    if isinstance(args, str):
+        try:
+            args = json.loads(args or "{}")
+        except ValueError:
+            args = {"": args}
+    args = dict(args) if isinstance(args, dict) else {}
+    props, need = _SPEC[name]["properties"], _SPEC[name]["required"]
+    out, odd = {}, []
+    for k, v in args.items():
+        if v is None or isinstance(v, str) and v.strip().lower() in ("", "null", "none"):
+            continue
+        if k not in props and not (name == "volume" and k == "steps"):       # steps come from plain.py
+            close = difflib.get_close_matches(str(k).lower(), list(props), 1, 0.75)
+            if not close or close[0] in args:
+                odd.append(v)
+                continue
+            k = close[0]
+        v2 = _fit(v, props.get(k, NUM))
+        if v2 is None:
+            if k in need or (name, k) in (("call_me", "minutes"), ("call_me", "time")):
+                return name, args, t("badvalue", n=name, a=k, v=str(v)[:60],
+                                     w=", ".join(props[k].get("enum", [])) or props[k]["type"])
+            continue
+        out[k] = v2
+    lost = [k for k in need if k not in out]
+    if len(lost) == 1 and len(odd) == 1:        # one value under a wrong name can only be the missing one
+        v2 = _fit(odd[0], props[lost[0]])
+        if v2 is not None:
+            out[lost.pop()] = v2
+    if name == "share_screen" and "on" in lost:
+        out["on"] = True
+        lost.remove("on")
+    if name == "volume" and "percent" in out and "action" in lost:
+        out["action"] = "up"
+        lost.remove("action")
+    if lost:
+        return name, out, t("missing", n=name, a=", ".join(lost))
+    if name == "call_me" and out.get("minutes") == 0:
+        del out["minutes"]
+    if name == "open_app":
+        out["name"] = _app_name(out["name"])
+        site = SITES.get(re.sub(r"[^a-z]", "", out["name"]))
+        if re.search(r"\.(com|de|net|org|tv)\b", out["name"]) or \
+                site and out["name"] not in KNOWN[:5] and not any(out["name"] in n for n in app_index()):
+            name, out = "open_website", {"url": out["name"]}
+    if name == "open_website":
+        out["url"] = _site(out["url"])
+    if name == "press_keys":
+        k = plain.fold(out["keys"]).replace("strg", "ctrl").replace("control", "ctrl").replace(" + ", "+")
+        k = re.sub(r"\b(page|pfeil|arrow|bild|print|caps|volume) (?=\w)", r"\1", k)
+        out["keys"] = re.sub(r"\s+", "+", re.sub(r"\bwindows\b", "win", k).strip())
+    return name, out, None
 
 
 def run(name, args):
     """Call one tool by name. Never raises - the model gets the error as text."""
-    fn = RUN.get(name)
-    if not fn:
-        return {"ok": False, "result": t("notool", n=name)}
+    name, args, wrong = repair(name, args)
+    if wrong:
+        return {"ok": False, "result": wrong}
     try:
-        return fn(**(args or {}))
-    except TypeError as e:
-        return {"ok": False, "result": t("badargs", n=name, e=e)}
+        return RUN[name](**args)
     except Exception as e:
         return {"ok": False, "result": t("failed", n=name, e=e)}

@@ -10,9 +10,13 @@ assert not actions.run("call_me", {"minutes": 5, "reason": "x"})["ok"], "without
 config.S.update(discord_token="00", discord_friend="1")
 assert actions.run("call_me", {"minutes": 20, "reason": "Pizza ist fertig."})["ok"]
 assert abs(later.all()[0]["at"] - now - 1200) < 3
-for bad in ({"minutes": -1}, {"minutes": "bald"}, {}, {"time": "25:00"}, {"time": "abc"}, {"minutes": float("nan")}, {"minutes": 1e12}):
+for bad in ({"minutes": -1}, {"minutes": "bald"}, {"time": "25:00"}, {"time": "abc"}, {"minutes": float("nan")}, {"minutes": 1e12}):
     assert not actions.run("call_me", {"reason": "x", **bad})["ok"], bad
 assert len(later.all()) == 1
+for at_once in ({}, {"minutes": 0}, {"minutes": None, "time": ""}, {"time": time.strftime("%H:%M")}):
+    later.clear(); assert actions.run("call_me", {"reason": "x", **at_once})["ok"]
+    assert abs(later.all()[0]["at"] - time.time()) < 3, ("call me = now", at_once, later.all())
+later.clear(); actions.run("call_me", {"minutes": 20, "reason": "Pizza ist fertig."})
 soon, past = time.localtime(now + 3600), time.localtime(now - 3600)
 actions.run("call_me", {"time": time.strftime("%H:%M", soon), "reason": "a"})
 actions.run("call_me", {"time": time.strftime("%H:%M", past), "reason": "b"})

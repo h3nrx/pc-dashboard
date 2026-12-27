@@ -63,6 +63,8 @@
 - Läuft kostenlos auf deinem PC oder online mit deinen eigenen Keys
 - Ruft dich über Discord an, wenn du es sagst, oder bei Terminen und To-dos
 - Öffnet Apps und Websites, steuert Medien, Lautstärke und Fenster
+- Sieht den Bildschirm: „klick auf Speichern“, „was steht in der Meldung?“ (mit dem Gehirn auf deinem PC, das Bild verlässt ihn nie)
+- Teilt im Anruf deinen Bildschirm mit dir
 
 ### Desktop-Widgets
 

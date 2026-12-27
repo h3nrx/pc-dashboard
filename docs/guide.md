@@ -63,6 +63,8 @@
 - Runs on your PC for free, or online with your own keys
 - Rings you on Discord when you ask for it, or for events and to-dos
 - Opens apps and websites, controls media, volume and windows
+- Sees the screen: "click on Save", "what does this message say?" (with the brain on your PC, the picture never leaves it)
+- Shares your screen with you during a call
 
 ### Desktop widgets
 

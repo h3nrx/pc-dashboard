@@ -645,10 +645,10 @@ static JARVIS_OURS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBoo
 static JARVIS_CHILD: Mutex<Option<std::process::Child>> = Mutex::new(None);
 
 fn jarvis_dir() -> PathBuf { clips::data().join("jarvis") }
-const JARVIS_FILES: [(&str, &str); 13] = [
+const JARVIS_FILES: [(&str, &str); 17] = [
     ("actions.py", include_str!("../jarvis/actions.py")), ("config.py", include_str!("../jarvis/config.py")), ("hotkey.py", include_str!("../jarvis/hotkey.py")),
     ("jarvis.py", include_str!("../jarvis/jarvis.py")), ("monitor.py", include_str!("../jarvis/monitor.py")), ("texts.py", include_str!("../jarvis/texts.py")),
-    ("local.py", include_str!("../jarvis/local.py")), ("call.py", include_str!("../jarvis/call.py")), ("later.py", include_str!("../jarvis/later.py")),
+    ("local.py", include_str!("../jarvis/local.py")), ("call.py", include_str!("../jarvis/call.py")), ("later.py", include_str!("../jarvis/later.py")), ("eyes.py", include_str!("../jarvis/eyes.py")), ("share.py", include_str!("../jarvis/share.py")), ("spoken.py", include_str!("../jarvis/spoken.py")), ("plain.py", include_str!("../jarvis/plain.py")),
     ("need-base.txt", include_str!("../jarvis/need-base.txt")), ("need-ears.txt", include_str!("../jarvis/need-ears.txt")), ("need-voice.txt", include_str!("../jarvis/need-voice.txt")), ("need-calls.txt", include_str!("../jarvis/need-calls.txt")),
 ];
 fn jarvis_unpack() {

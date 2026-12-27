@@ -2,6 +2,30 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.2.0 - Jarvis can see · 27 Dec 2026
+
+**Jarvis**
+- Say "click on Save" and he finds it on the screen and clicks it, on every monitor. If he is not sure, he asks instead of clicking the wrong thing.
+- Ask him what is on your screen. The picture only goes to the brain on this PC, never to the internet, and is not stored.
+- During a call: "show me your screen" shares it with you on Discord while you keep talking. He can also share your second monitor.
+- "Call me" rings right away now. Before, he often refused or planned the call for the next day.
+- He understands a lot more, also half sentences and misheard words, and hardly ever says "done" any more without having done it.
+- He knows which monitor is which: "the portrait one", "the other one", "the left one". Without a name it is the main one.
+- Times, dates and units are spoken properly.
+
+<details><summary>Deutsch</summary>
+
+**Jarvis**
+- Sag „klick auf Speichern“, dann findet er es auf dem Bildschirm und klickt es an, auf jedem Monitor. Ist er unsicher, fragt er, statt etwas Falsches anzuklicken.
+- Frag ihn, was auf deinem Bildschirm ist. Das Bild geht nur an das Gehirn auf diesem PC, nie ins Internet, und wird nicht gespeichert.
+- Im Anruf: „Zeig mir deinen Bildschirm“ teilt ihn über Discord mit dir, während ihr weiterredet. Er kann auch den zweiten Monitor teilen.
+- „Ruf mich an“ klingelt jetzt sofort. Vorher hat er oft abgelehnt oder den Anruf für den nächsten Tag geplant.
+- Er versteht viel mehr, auch halbe Sätze und Hörfehler, und sagt kaum noch „erledigt“, ohne es getan zu haben.
+- Er weiß, welcher Monitor welcher ist: „der hochkante“, „der andere“, „der linke“. Ohne Angabe ist es der Hauptmonitor.
+- Uhrzeiten, Daten und Einheiten spricht er richtig aus.
+
+</details>
+
 ## 1.1.1 - No more Themes tab · 25 Dec 2026
 
 - The Themes tab is gone, together with its tile on the overview. What it had switched on or off stays that way.

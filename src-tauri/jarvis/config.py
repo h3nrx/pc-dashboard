@@ -114,7 +114,7 @@ def brain(payload, timeout=60):
         local.start_brain()
         raw = post(local.URL + "/v1/chat/completions",
                    {**payload, "model": local.MODEL, "reasoning_effort": "none",
-                    "temperature": 0.2},        # a small model starts to make things up above that
+                    "temperature": 0.1, "presence_penalty": 0},     # a small model makes things up above that
                    {"Content-Type": "application/json"}, 180)   # the first one loads the model
     else:
         raw = post(GROQ_URL, {**payload, "model": GROQ_MODEL, "reasoning_effort": "low"},

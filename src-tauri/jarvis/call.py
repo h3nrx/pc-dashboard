@@ -72,13 +72,33 @@ def hang_up():
     return {"ok": True, "result": SAY["bye"]}
 
 
+_now = None             # (event loop, client, dm, line) while you are talking
+
+
+def share_screen(on=True, screen=None):
+    """Runs in the thread that answers you, the connection lives in the other one."""
+    import eyes
+    import share
+    if not active() or not _now:
+        return {"ok": False, "result": SAY["nocall"]}
+    loop, client, dm, line = _now
+    if not on:
+        asyncio.run_coroutine_threadsafe(share.stop(), loop).result(20)
+        return {"ok": True, "result": SAY["unshared"]}
+    try:                                # "the other one" means: not the one you see right now
+        n, area = eyes.choose(screen, getattr(share_screen, "area", None) if share.running() else None)
+    except ValueError:                  # rather ask than show the wrong one
+        return {"ok": False, "result": f"Nothing shared: which screen is '{screen}'? There are: " + " | ".join(eyes.layout())}
+    asyncio.run_coroutine_threadsafe(share.start(client, dm, line._connection.session_id, area), loop).result(40)
+    share_screen.area = area
+    return {"ok": True, "result": SAY["shared"].format(n=n), "screen": n}
+
+
 # -------------------------------------------------------------- the line
-def _line_class():
-    """Built on demand: discord is only installed once calls are set up."""
-    import davey
+def secure_classes():
+    """The library's connection with working end-to-end keys, for the voice and for share.py.
+    Built on demand: discord is only installed once calls are set up."""
     import discord
-    import nacl.secret
-    import numpy as np
     from discord.gateway import DiscordVoiceWebSocket
     from discord.voice_state import ConnectionFlowState, VoiceConnectionState
 
@@ -103,9 +123,11 @@ def _line_class():
                 await self.send_transition_ready(change)
 
     class State(VoiceConnectionState):
+        talks = Socket
+
         async def _connect_websocket(self, resume):
             last = self.ws.seq_ack if self.ws is not discord.utils.MISSING else -1
-            ws = await Socket.from_connection_state(self, resume=resume, hook=self.hook, seq_ack=last)
+            ws = await self.talks.from_connection_state(self, resume=resume, hook=self.hook, seq_ack=last)
             self.state = ConnectionFlowState.websocket_connected
             return ws
 
@@ -113,6 +135,16 @@ def _line_class():
             await super()._execute_transition(change)
             if change and self.dave_session:
                 self.dave_session.execute_transition(change)
+
+    return Socket, State
+
+
+def _line_class():
+    import davey
+    import discord
+    import nacl.secret
+    import numpy as np
+    State = secure_classes()[1]
 
     class Line(discord.VoiceClient):
         """A voice connection that can also listen. The library only sends, so the
@@ -330,8 +362,10 @@ async def _conversation(line, there, stats):
 
 
 async def _call(client, reason, stats):
+    global _now
     import jarvis
     import local
+    import share
     friend = next((r.user for r in client.friends if str(r.user.id) == str(config.S["discord_friend"])), None)
     if not friend:
         raise RuntimeError(SAY["nofriend"])
@@ -369,6 +403,8 @@ async def _call(client, reason, stats):
         if there() and not line.secure():
             await dm.send(SAY["missed"].format(reason=reason))
             raise RuntimeError(SAY["nokeys"])
+        _now = (asyncio.get_running_loop(), client, dm, line)
+        share.result = None
         _set(state="talking")
         jarvis.reset()
         jarvis.history.append({"role": "user", "content": SAY["pickup"]})
@@ -378,7 +414,9 @@ async def _call(client, reason, stats):
         await _conversation(line, there, stats)
         return "talked"
     finally:
-        status["frames"] = dict(line.stats)
+        _now = None
+        await share.stop()
+        status["frames"], status["shared"] = dict(line.stats), share.result
         await line.disconnect(force=True)
 
 
@@ -387,7 +425,7 @@ def ring(reason, stats=None):
     if not _busy.acquire(blocking=False):
         raise RuntimeError(SAY["busy"])
     _bye.clear()
-    _set(state="dialing", error="", result="", frames=None)
+    _set(state="dialing", error="", result="", frames=None, shared=None)
     try:
         result = asyncio.run(_signed_in(lambda c: _call(c, reason, stats)))
         _set(result=result)
@@ -406,7 +444,7 @@ def _note():
     try:
         with open(os.path.join(config.HERE, "last-call.json"), "w", encoding="utf-8") as f:
             json.dump({"at": time.strftime("%Y-%m-%d %H:%M:%S"), "reached": status["state"], "result": status["result"],
-                       "error": status["error"], "packets": status.get("frames")}, f)
+                       "error": status["error"], "packets": status.get("frames"), "screen": status.get("shared")}, f)
     except OSError:
         pass
 
