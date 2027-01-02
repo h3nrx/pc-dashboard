@@ -2,6 +2,16 @@
 
 Every version of PC Dashboard, newest first.
 
+## 1.2.1 - No more old frame around the clock · 2 Jan 2027
+
+- Together with tools that animate windows, like Windhawk, an old Windows frame with a red X could appear around the clock on the desktop. It is gone, and the notes, the crosshair and the reminders are safe from it too.
+
+<details><summary>Deutsch</summary>
+
+- Zusammen mit Programmen, die Fenster animieren, zum Beispiel Windhawk, konnte um die Uhr auf dem Desktop ein alter Windows-Rahmen mit rotem X erscheinen. Der ist weg, auch Notizen, Fadenkreuz und Erinnerungen sind davor sicher.
+
+</details>
+
 ## 1.2.0 - Jarvis can see · 27 Dec 2026
 
 **Jarvis**

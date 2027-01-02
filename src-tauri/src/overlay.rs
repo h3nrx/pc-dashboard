@@ -87,6 +87,7 @@ fn cross_apply(app: &AppHandle) -> Result<(), String> {
                 .title("Crosshair").transparent(true).decorations(false).always_on_top(true).skip_taskbar(true)
                 .resizable(false).focused(false).shadow(false).inner_size(240.0, 240.0).visible(false)
                 .build().map_err(|e| e.to_string())?;
+            crate::widgets::no_frame(&w);
             let _ = w.set_ignore_cursor_events(true);
             no_activate(&w);
             w
@@ -148,6 +149,7 @@ fn note_open(app: &AppHandle, n: &Note) -> Result<(), String> {
         .title("Note").transparent(true).decorations(false).always_on_top(true).skip_taskbar(true)
         .resizable(true).focused(false).shadow(false).inner_size(280.0, 240.0).min_inner_size(170.0, 110.0).visible(false)
         .build().map_err(|e| e.to_string())?;
+    crate::widgets::no_frame(&w);
     // new notes go to the top right of the main screen, next to each other
     let (mut x, mut y) = (n.x, n.y);
     if x < 0 || y < 0 {

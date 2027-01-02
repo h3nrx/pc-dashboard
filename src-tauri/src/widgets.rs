@@ -9,7 +9,8 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, SystemTime};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
-use windows::Win32::Foundation::HWND;
+use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 const IDS: [&str; 2] = ["clock", "pc"];
@@ -49,6 +50,26 @@ fn widget<'a>(c: &'a mut Cfg, id: &str) -> &'a mut Widget { if id == "clock" { &
 fn label(id: &str) -> String { format!("widget-{id}") }
 fn hwnd(w: &WebviewWindow) -> Option<HWND> { w.hwnd().ok().map(|h| HWND(h.0 as _)) }
 
+/// The window library draws no frame, but for Windows these windows still have a title bar with a close button.
+/// When something has the frame painted anyway (tools that animate windows do), an ancient one with a red X
+/// appears around them. So the title bar goes, and stays away when the library sets its flags again.
+pub fn no_frame(w: &WebviewWindow) {
+    let w2 = w.clone();
+    let _ = w.run_on_main_thread(move || if let Some(h) = hwnd(&w2) { unsafe { strip_frame(h) } });
+}
+const FRAME: u32 = WS_CAPTION.0 | WS_SYSMENU.0;
+unsafe fn strip_frame(h: HWND) {
+    let _ = SetWindowSubclass(h, Some(frame_guard), 1, 0);
+    let style = GetWindowLongPtrW(h, GWL_STYLE);
+    SetWindowLongPtrW(h, GWL_STYLE, style & !(FRAME as isize));
+    let _ = SetWindowPos(h, None, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
+}
+unsafe extern "system" fn frame_guard(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _id: usize, _data: usize) -> LRESULT {
+    let r = DefSubclassProc(h, msg, wp, lp);
+    if msg == WM_STYLECHANGING && wp.0 as i32 == GWL_STYLE.0 && lp.0 != 0 { (*(lp.0 as *mut STYLESTRUCT)).styleNew &= !FRAME; }
+    r
+}
+
 /// never takes the keyboard, never in Alt+Tab.
 /// Has to be set again after click-through changes: the window library resets these flags then.
 fn tool_style(w: &WebviewWindow) {
@@ -67,6 +88,7 @@ fn open(app: &AppHandle, id: &str) -> Result<(), String> {
         .title("Widget").transparent(true).decorations(false).skip_taskbar(true).resizable(false)
         .focused(false).shadow(false).inner_size(320.0, 160.0).visible(false)
         .build().map_err(|e| e.to_string())?;
+    no_frame(&w);
     tool_style(&w);
     let (mut x, mut y) = cfg(|c| { let w = widget(c, id); (w.x, w.y) });
     // first time: top right of the main screen, the clock above the PC values
@@ -253,4 +275,26 @@ unsafe fn pick_picture(owner: isize) -> Option<String> {
     let s = p.to_string().ok();
     CoTaskMemFree(Some(p.0 as _));
     s
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::core::w;
+    // a window of its own, never shown
+    #[test]
+    fn frame_stays_away() {
+        unsafe {
+            let all = WS_OVERLAPPEDWINDOW | WS_CLIPSIBLINGS;
+            let h = CreateWindowExW(WS_EX_TOOLWINDOW, w!("STATIC"), w!("test"), all, -6000, -6000, 178, 121, None, None, None, None).unwrap();
+            let style = || GetWindowLongPtrW(h, GWL_STYLE) as u32;
+            assert_eq!(style() & FRAME, FRAME);
+            strip_frame(h);
+            assert_eq!(style() & FRAME, 0);
+            SetWindowLongPtrW(h, GWL_STYLE, all.0 as isize); // what the window library does on every change
+            assert_eq!(style() & FRAME, 0);
+            assert_ne!(style() & WS_THICKFRAME.0, 0); // notes can still be resized
+            let _ = DestroyWindow(h);
+        }
+    }
 }

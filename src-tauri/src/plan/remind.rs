@@ -85,7 +85,7 @@ fn show(app: &AppHandle, fresh: bool) {
             Some(w) => w,
             None if n > 0 => match WebviewWindowBuilder::new(&a, "remind", WebviewUrl::App("remind.html".into()))
                 .title("Reminder").transparent(true).decorations(false).always_on_top(true).skip_taskbar(true)
-                .resizable(false).focused(false).shadow(false).visible(false).inner_size(W, CARD).build() { Ok(w) => w, Err(_) => return },
+                .resizable(false).focused(false).shadow(false).visible(false).inner_size(W, CARD).build() { Ok(w) => { crate::widgets::no_frame(&w); w } Err(_) => return },
             None => return,
         };
         if n == 0 { let _ = w.hide(); return; }
