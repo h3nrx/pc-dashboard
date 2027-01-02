@@ -6,8 +6,6 @@ Live PC stats, screen clips and per-app volume in a portable Windows app. An old
 
 **[Download PC-Dashboard.exe](https://github.com/h3nrx/pc-dashboard/releases/latest/download/PC-Dashboard.exe)**
 
-![The Clips page showing the recording buffer, hotkeys and saved clips](.github/assets/clips.jpg)
-
 ## Install
 
 Run `PC-Dashboard.exe` on 64-bit Windows 10 or 11. Keep it in its own folder so the updater can replace it there.

@@ -6,8 +6,6 @@ Live-Systemwerte, Bildschirmclips und Lautstärke pro App in einer portablen Win
 
 **[PC-Dashboard.exe herunterladen](https://github.com/h3nrx/pc-dashboard/releases/latest/download/PC-Dashboard.exe)**
 
-![Clips-Ansicht mit Aufnahmepuffer, Tastenkürzeln und gespeicherten Clips](.github/assets/clips.jpg)
-
 ## Installation
 
 Starte `PC-Dashboard.exe` unter Windows 10 oder 11 (64 Bit). Leg die Datei in einen eigenen Ordner, damit das Update sie dort ersetzen kann.
