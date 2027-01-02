@@ -14,4 +14,4 @@ Starte `PC-Dashboard.exe` unter Windows 10 oder 11 (64 Bit). Leg die Datei in ei
 
 Aktiviere Clips einmal in der App. `F9` speichert, was gerade passiert ist, und `F10` startet eine längere Aufnahme. Clips und AirPlay laden einmalig einen Rekorder herunter.
 
-[Handbuch](docs/guide.de.md) · [Einrichtung](docs/guide.de.md#installation) · [Dashboard-Übersicht](.github/assets/overview.jpg) · [Changelog](CHANGELOG.md)
+[Handbuch](docs/guide.de.md) · [Einrichtung](docs/guide.de.md#installation) · [Changelog](CHANGELOG.md)

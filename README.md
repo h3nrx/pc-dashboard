@@ -14,4 +14,4 @@ Run `PC-Dashboard.exe` on 64-bit Windows 10 or 11. Keep it in its own folder so 
 
 Turn on Clips once. `F9` saves what just happened, and `F10` starts a longer recording. Clips and AirPlay need a one-time recorder download.
 
-[Guide](docs/guide.md) · [Setup guide](docs/guide.md#install) · [Dashboard overview](.github/assets/overview.jpg) · [Changelog](CHANGELOG.md)
+[Guide](docs/guide.md) · [Setup guide](docs/guide.md#install) · [Changelog](CHANGELOG.md)

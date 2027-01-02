@@ -221,7 +221,6 @@ Alle Hintergründe sind CC0: [Weihnachten](https://www.rawpixel.com/image/596545
 
 ## Screenshots
 
-- [Die Übersicht mit Laufwerk, Jarvis, CPU, Arbeitsspeicher und Grafikkarte](../.github/assets/overview.jpg)
 - [Fadenkreuz und Ping](../.github/assets/gaming.jpg)
 - [Wiedergabe und Lautstärke pro App](../.github/assets/sound.jpg)
 - [Kalender mit Apple-Kalender-Sync](../.github/assets/calendar.jpg)

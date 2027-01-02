@@ -221,7 +221,6 @@ All backgrounds are CC0: [Christmas](https://www.rawpixel.com/image/5965452/phot
 
 ## Screenshots
 
-- [The overview with drive, Jarvis, CPU, memory and GPU](../.github/assets/overview.jpg)
 - [Crosshair and ping](../.github/assets/gaming.jpg)
 - [Now playing and volume per app](../.github/assets/sound.jpg)
 - [Calendar with Apple Calendar sync](../.github/assets/calendar.jpg)
